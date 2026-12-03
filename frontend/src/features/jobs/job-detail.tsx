@@ -15,7 +15,6 @@ import { Link } from "react-router-dom";
 import type { Job } from "@/types";
 import { PageHeader } from "@/components/layout/page-header";
 import { FindingsList, JobStatusPill } from "@/components/job-widgets";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -285,4 +284,3 @@ export function jobToCsv(job: Job): string {
   return rows.map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(",")).join("\n");
 }
 
-export { Badge };
