@@ -102,7 +102,9 @@ async def cve_lookup(ctx: ExecutionContext) -> ToolResult:
     url = "https://services.nvd.nist.gov/rest/json/cves/2.0"
     await ctx.log("info", f"Querying the NIST NVD API for {cve_id}")
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(25.0), follow_redirects=True) as client:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(25.0), follow_redirects=True, trust_env=False
+        ) as client:
             response = await client.get(url, params={"cveId": cve_id})
     except httpx.HTTPError as exc:
         raise ToolExecutionError(f"NVD API request failed: {exc.__class__.__name__}") from exc

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import shutil
 from dataclasses import dataclass, field
@@ -13,6 +14,19 @@ from app.tools.registry import ToolDefinition
 ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
+# Only these worker variables are copied into tool subprocesses. The rest of
+# the worker environment (database URLs, secrets, broker credentials, proxy
+# settings, etc.) must never be visible to external command-line tools.
+CHILD_ENV_ALLOWLIST = (
+    "PATH",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TZ",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+)
+
 
 class ToolExecutionError(Exception):
     """An error that is safe to report to the job owner."""
@@ -24,6 +38,27 @@ class ToolCancelled(Exception):
 
 class ToolTimeout(ToolExecutionError):
     pass
+
+
+def child_environment(workdir: Path, overrides: dict[str, str] | None = None) -> dict[str, str]:
+    """Build a minimal, sanitized environment for an external tool process."""
+    env = {key: value for key in CHILD_ENV_ALLOWLIST if (value := os.environ.get(key))}
+    env.setdefault("PATH", "/usr/local/bin:/usr/bin:/bin")
+    env["HOME"] = str(workdir)
+    env["TMPDIR"] = os.environ.get("TMPDIR") or "/tmp"
+    env.setdefault("LANG", "C.UTF-8")
+    if overrides:
+        for key, value in overrides.items():
+            if (
+                not isinstance(key, str)
+                or not isinstance(value, str)
+                or not key
+                or "\x00" in key
+                or "\x00" in value
+            ):
+                raise ToolExecutionError("Invalid environment override")
+            env[key] = value
+    return env
 
 
 def sanitize_text(value: str) -> str:
@@ -114,10 +149,10 @@ class ExecutionContext:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
             cwd=str(self.workdir),
-            env=env,
+            env=child_environment(self.workdir, env),
             limit=1024 * 1024,
         )
-        collected: list[str] = []
+        process_output = OutputBuffer(settings.max_job_output_kb * 1024)
         lines = 0
 
         async def pump() -> None:
@@ -131,7 +166,7 @@ class ExecutionContext:
                 if not line:
                     break
                 text = sanitize_text(line.decode("utf-8", errors="replace"))
-                collected.append(text)
+                process_output.add(text)
                 self.output.add(text)
                 if self.log_callback and lines < max_lines_logged and text.strip():
                     await self.log_callback("debug", text.strip()[:500])
@@ -159,7 +194,7 @@ class ExecutionContext:
                 pump_task.cancel()
                 await asyncio.gather(pump_task, return_exceptions=True)
         await self.log("info", f"Process exited with code {process.returncode}")
-        return "".join(collected)
+        return process_output.text
 
 
 @dataclass

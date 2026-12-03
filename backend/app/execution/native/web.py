@@ -36,6 +36,7 @@ async def http_headers(ctx: ExecutionContext) -> ToolResult:
         timeout=httpx.Timeout(15.0),
         verify=True,
         follow_redirects=False,
+        trust_env=False,
         headers={
             "User-Agent": "SudoDesk/1.0 (authorized security assessment)",
             "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5",
