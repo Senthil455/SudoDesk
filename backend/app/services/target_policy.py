@@ -123,9 +123,6 @@ async def evaluate_target(
     if _explicitly_authorized(host, extra_targets):
         return TargetDecision(True, "Allowed: target is explicitly authorized.", host)
 
-    if host.lower().rstrip(".").endswith(LAB_SUFFIXES):
-        return TargetDecision(True, "Allowed: lab-local hostname suffix.", host)
-
     try:
         network = ipaddress.ip_network(host, strict=False)
         if "/" in host:
@@ -154,6 +151,10 @@ async def evaluate_target(
 
     addresses = await _resolve(host)
     if not addresses:
+        if host.lower().rstrip(".").endswith(LAB_SUFFIXES):
+            # Lab-suffixed names may be served by an internal resolver that is
+            # unavailable here; the override is an explicit lab convention.
+            return TargetDecision(True, "Allowed: lab-local hostname suffix.", host)
         return TargetDecision(False, "Target hostname could not be resolved.", host)
     public = [a for a in addresses if not _is_allowed_ip(ipaddress.ip_address(a))]
     if public:
