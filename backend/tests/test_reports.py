@@ -71,13 +71,13 @@ def test_report_generation_formats_and_downloads(user_client: dict) -> None:
     assert pdf_download.headers["content-type"] == "application/pdf"
     assert pdf_download.content.startswith(b"%PDF")
 
-    first = client.get(reports["json"]["id"])
+    first = client.get(f"/api/v1/reports/{reports['json']['id']}")
     assert first.status_code == 200
     assert first.json()["tool_id"] == "ip-info"
 
-    deleted = client.delete(reports["json"]["id"])
+    deleted = client.delete(f"/api/v1/reports/{reports['json']['id']}")
     assert deleted.status_code == 200
-    assert client.get(reports["json"]["id"]).status_code == 404
+    assert client.get(f"/api/v1/reports/{reports['json']['id']}").status_code == 404
     assert client.get(reports["json"]["download_url"]).status_code == 404
 
 
