@@ -1,0 +1,228 @@
+# Installation
+
+SudoDesk supports two paths:
+
+1. **Local development** — SQLite + inline execution; no PostgreSQL/Redis required.
+2. **Docker Compose** — PostgreSQL, Redis, Celery worker, terminal gateway,
+   frontend and Nginx edge.
+
+## Prerequisites
+
+| Component | Recommended |
+| --- | --- |
+| Python | 3.12+ (3.14 verified) |
+| Node.js | 20+ (24 verified) and npm 10+ |
+| PostgreSQL | 16 (Compose profile) |
+| Redis | 7 (Compose profile) |
+| Docker | Engine/Desktop with Compose v2 |
+
+### Debian/Ubuntu worker dependencies
+
+The worker image installs these itself, but for a custom deployment the binaries
+are: `nmap whois dnsutils traceroute netcat-openbsd whatweb nikto
+libimage-exiftool-perl binwalk file`.
+
+## Environment configuration
+
+Copy the template and edit it:
+
+```bash
+cp .env.example .env
+```
+
+Generate secrets:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Minimum production values:
+
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Session/token signing; unique, random, at least 32 bytes |
+| `POSTGRES_PASSWORD` | Database password (Compose) |
+| `ENVIRONMENT` | `production` in real deployments |
+| `DATABASE_URL` | `postgresql+asyncpg://...` or SQLite for development |
+| `REDIS_URL` / `CELERY_*` | Queue endpoints |
+| `EXECUTION_MODE` | `inline`, `local` or `celery` |
+| `ALLOWED_ORIGINS` | Public frontend origin(s) |
+| `FRONTEND_URL` | Used in password reset links |
+| `SECURE_COOKIES` | `true` only behind HTTPS |
+| `AUTHORIZED_TARGETS` | Comma-separated extra hosts/CIDRs you own |
+| `TERMINAL_GATEWAY_SECRET` | Optional; set explicitly in production |
+| `BOOTSTRAP_ADMIN_*` | One-time first administrator |
+
+Never commit `.env`. It is ignored by git.
+
+## Local development (no Docker)
+
+### 1. Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# Development defaults use SQLite. Create/upgrade the schema:
+export DATABASE_URL="sqlite+aiosqlite:///./data/sudodesk.db"
+alembic upgrade head
+python -m app.cli init
+
+uvicorn app.main:app --reload --port 8000
+```
+
+`python -m app.cli init` seeds categories/tools/configuration and creates the
+bootstrap administrator only when the database has no users and the
+`BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` pair is set.
+
+Check:
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+### 2. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. Vite proxies `/api` and `/health` to
+`127.0.0.1:8000` (override with `VITE_PROXY_TARGET`).
+
+### 3. Register or create an administrator
+
+With `ALLOW_REGISTRATION=true`, use `/register`. To promote/create an admin:
+
+```bash
+cd backend
+python -m app.cli create-admin --email admin@example.com --name "Administrator"
+```
+
+The password is prompted and stored only as an Argon2id hash.
+
+## Docker Compose deployment
+
+```bash
+cp .env.example .env
+# edit SECRET_KEY, POSTGRES_PASSWORD, BOOTSTRAP_ADMIN_* and origins
+docker compose up --build -d
+docker compose ps
+```
+
+Open `http://localhost:8080` (change `HTTP_PORT` in `.env` to expose another port).
+
+Startup order:
+
+1. PostgreSQL and Redis become healthy.
+2. The backend entrypoint runs `alembic upgrade head`, seeds the registry and
+   bootstraps the first admin if configured.
+3. The API reports healthy through `/api/v1/system/ping`.
+4. The worker joins the Celery queue and builds its binary capability list.
+5. Frontend and Nginx come up; Nginx exposes the SPA and proxies `/api`.
+
+### Health checks
+
+```bash
+curl http://localhost:8080/health
+docker compose ps
+docker compose logs -f backend
+```
+
+### Verify binary tools in the worker
+
+Open **Admin → System** while signed in as an administrator and inspect
+*Worker capabilities*, or:
+
+```bash
+docker compose exec worker nmap --version
+docker compose exec worker exiftool -ver
+```
+
+### Create an administrator after startup
+
+```bash
+docker compose exec backend python -m app.cli create-admin --email admin@example.com
+```
+
+### Persistent data
+
+| Volume | Contents |
+| --- | --- |
+| `sudodesk_pgdata` | PostgreSQL data |
+| `sudodesk_redisdata` | Redis append-only file |
+| `sudodesk_sudodesk_data` | Uploads, reports, terminal workspaces |
+
+Back up PostgreSQL and the `sudodesk_data` volume together so report files and
+their database rows stay consistent.
+
+### Updating
+
+```bash
+git pull
+docker compose build
+docker compose up -d
+# backend entrypoint applies new Alembic migrations automatically
+```
+
+### Custom tool binaries
+
+Edit `infrastructure/docker/worker.Dockerfile`, add the package, rebuild the
+worker. Do not add binaries to the API image.
+
+## Optional terminal gateway
+
+The gateway is included in the default Compose stack. The backend detects
+`TERMINAL_GATEWAY_URL` and switches terminal sessions from the restricted local
+emulator to the isolated PTY container.
+
+For a non-Compose deployment, run the gateway image on an internal-only network,
+point `TERMINAL_GATEWAY_URL` at `ws://<host>:8081`, ensure the backend can reach
+that network, and set the same `TERMINAL_GATEWAY_SECRET` on both services. When
+the variable is empty the backend derives the secret from `SECRET_KEY`; the
+gateway container does the same only if given `SECRET_KEY`.
+
+## SMTP and password resets
+
+Set `SMTP_*` values to deliver reset links. Without SMTP, reset tokens are only
+returned when `ENVIRONMENT` is `development` and
+`EXPOSE_RESET_TOKEN_IN_DEV=true`. Change the first administrator's password via
+the settings page in that case.
+
+## Running tests
+
+```bash
+cd backend && python -m pytest
+cd frontend && npm test
+cd frontend && npm run build
+```
+
+Backend tests use an isolated temporary SQLite database and inline execution.
+They do not scan external hosts.
+
+## Troubleshooting
+
+| Issue | Resolution |
+| --- | --- |
+| `alembic` cannot connect | Check `DATABASE_URL`; ensure the database is running and reachable. |
+| Compose refuses to start | `SECRET_KEY` and `POSTGRES_PASSWORD` are required by the manifest. |
+| `permission denied` on `/data` | Ensure the mounted volume is writable by uid/gid `10001`. |
+| Redis health check fails | Inspect `docker compose logs redis`; Redis must be on the internal `data` network. |
+| Frontend shows API errors | Confirm the edge proxy routes `/api` and WebSocket upgrades. |
+| Login redirects immediately | Cookies are blocked or the origin does not match `ALLOWED_ORIGINS` / `FRONTEND_URL`. |
+| Reports missing after restart | Mount and preserve the `sudodesk_data` volume. |
+| Terminal gateway unavailable | Check gateway logs, secret parity and that the backend is on the `terminal` network. |
+
+## Limitations of this repository snapshot
+
+- Docker Compose configuration was validated with `docker compose config`, but
+  images were not built in the development environment because its Docker daemon
+  was unavailable. Run `docker compose build` on a host with a running daemon.
+- PostgreSQL and Redis were not exercised by the automated test suite (SQLite +
+  inline mode are used).
+- Per-execution container isolation is not implemented; the worker is a separate
+  least-privilege container shared by jobs.
