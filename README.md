@@ -1,1 +1,240 @@
 # SudoDesk
+
+**One Desk. Every Security Tool.**
+
+SudoDesk is a browser-based cybersecurity workspace that brings authorized
+network scanning, web assessment, forensics, cryptography, password analysis,
+reporting and an isolated terminal into one application.
+
+It is intended for **legitimate security education, defensive security, lab work
+and authorized penetration testing**. Every active network tool is gated by a
+server-side target policy, and every job, report and terminal action is recorded.
+
+> Only test systems you own or are explicitly authorized to assess. Unauthorized
+> access is illegal.
+
+---
+
+## Status
+
+| Area | State |
+| --- | --- |
+| Backend API (FastAPI, 50 routes) | Working, 48 automated tests passing |
+| Frontend (React/Vite, 20+ pages) | Working, builds cleanly, 4 tests passing |
+| Authentication, RBAC, CSRF, rate limits | Working |
+| Tool registry and availability reporting | Working (30 tools, 13 executable in the current worker) |
+| Job execution, logs, live WebSocket updates | Working |
+| Reports (PDF, JSON, CSV, HTML) | Working |
+| Browser terminal | Working via restricted emulator; optional isolated PTY gateway included |
+| Admin console (users, tools, system, audit, config) | Working |
+| Docker Compose stack | Written and configuration-validated; images were **not built** in this environment because the Docker daemon was unavailable |
+
+## Main features
+
+- **Real dashboard** — statistics, activity chart, system health and tool
+  availability come from live backend endpoints.
+- **Tool registry** — 30 tools across 8 categories, each with a typed parameter
+  schema, availability status, documentation and per-tool workspace.
+- **Validated execution** — fixed argv arrays, allowlisted parameters, lab target
+  policy, output limits, cancellation, timestamps and stored results.
+- **Live job telemetry** — authenticated WebSocket updates with polling fallback.
+- **Forensics and crypto utilities** — file analysis/hashing, metadata extraction,
+  encoding, hashing, hash identification, passphrase assessment and X.509
+  inspection.
+- **Reports** — generated from stored jobs only, with branding, findings and
+  recommendations; PDF/JSON/CSV/HTML downloads are owner-authorized.
+- **Browser terminal** — xterm.js, multiple sessions, per-user isolation, expiry,
+  idle timeout and command auditing (local emulator or gateway mode).
+- **Administration** — user roles/activation, tool enablement, resource and service
+  monitoring, editable system configuration and an append-only audit log.
+- **Security by default** — Argon2id passwords, HttpOnly session cookies, CSRF
+  tokens on mutations, login lockout, rate limiting, security headers and strict
+  CSP/container defaults.
+
+## Screenshots
+
+No screenshots are committed with this repository. To review the interface, run
+the stack locally (see below) and open `http://localhost:5173`; the deployment
+guide is in [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+## Technology stack
+
+**Frontend:** React 18, TypeScript 5.6, Vite 5, Tailwind CSS 3.4, shadcn-style
+Radix primitives, Lucide, React Router 6, TanStack Query 5, Zustand 5, xterm.js,
+Recharts.
+**Backend:** Python 3.12+, FastAPI, Pydantic 2, SQLAlchemy 2 (async), Alembic,
+PostgreSQL, Redis, Celery, WebSockets.
+**Infrastructure:** Docker, Docker Compose, Nginx, isolated worker and terminal
+gateway images.
+**Testing:** Pytest/HTTPX (backend), Vitest/Testing Library (frontend).
+
+Dependencies are pinned in `backend/requirements.txt` and
+`frontend/package.json`.
+
+## Architecture
+
+```text
+Browser (React + TanStack Query)
+        │  HTTPS + cookie session + CSRF header
+        ▼
+Nginx ──► FastAPI API ──► PostgreSQL
+             │      └──► Redis ──► Celery worker (isolated tool image)
+             │                          └── stored job results
+             ├──► WebSocket: job logs + terminal
+             └──► Terminal gateway (optional, signed token, PTY sandbox)
+```
+
+Detailed data flow and trust boundaries: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Project structure
+
+```text
+sudodesk/
+├── frontend/               React SPA, UI system, tests, nginx image
+├── backend/                FastAPI app, models, services, execution, tests
+│   ├── app/api/v1/         Auth, tools, jobs, reports, crypto, files, terminal, admin
+│   ├── app/execution/      Native executors and fixed-argv command builders
+│   ├── app/tools/          Tool registry and parameter validation
+│   ├── app/workers/        Celery app and tasks
+│   ├── alembic/            Database migrations
+│   └── tests/              48 backend tests
+├── infrastructure/         Docker worker image + Nginx edge configuration
+├── tool-containers/        Isolated terminal gateway image
+├── docs/                   Architecture, API, installation, user guide, security
+├── scripts/                Local development helpers
+├── docker-compose.yml
+├── .env.example
+└── SECURITY.md
+```
+
+## Prerequisites
+
+- Python 3.12+ (3.14 verified locally)
+- Node.js 20+ and npm 10+ (Node 24 verified locally)
+- PostgreSQL 16 and Redis 7 for the Docker/Celery profile
+- Docker Desktop / Engine + Compose v2 for the containerized profile
+- No host Docker socket is required by any service
+
+SQLite works for local development and tests; PostgreSQL is required for the full
+production-like stack.
+
+## Quick start (development)
+
+```bash
+# 1. Backend
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head
+python -m app.cli init               # seeds registry; bootstraps admin if configured
+uvicorn app.main:app --reload --port 8000
+
+# 2. Frontend (new terminal)
+cd frontend
+npm install
+npm run dev                          # http://localhost:5173, proxies /api to :8000
+```
+
+Environment defaults use SQLite at `backend/data/sudodesk.db` and inline
+execution, so Redis and PostgreSQL are optional for this path. See
+[docs/INSTALLATION.md](docs/INSTALLATION.md) for environment variables and admin
+creation.
+
+## Running with Docker
+
+```bash
+cp .env.example .env
+# Set SECRET_KEY and POSTGRES_PASSWORD in .env at minimum.
+# Optionally set BOOTSTRAP_ADMIN_EMAIL / BOOTSTRAP_ADMIN_PASSWORD for first start.
+docker compose up --build -d
+# Open http://localhost:8080
+```
+
+The stack provides PostgreSQL, Redis, the API, a Celery worker, the terminal
+gateway, the frontend and an Nginx edge proxy. PostgreSQL and Redis are not
+published. The full guide, including health checks and post-start admin creation,
+is in [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+## Database migrations
+
+```bash
+cd backend
+alembic upgrade head                 # apply
+alembic revision --autogenerate -m "change"
+alembic downgrade -1
+```
+
+Production containers run `alembic upgrade head` from `backend/entrypoint.sh`
+before serving traffic. Automatic table creation is refused in production.
+
+## Creating the first administrator
+
+Either set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (strong password)
+before the first `python -m app.cli init`, or run:
+
+```bash
+cd backend
+python -m app.cli create-admin --email admin@example.com --name "Administrator"
+```
+
+You will be prompted for the password. Never pass secrets on the command line in
+shared environments.
+
+## Adding new tools
+
+1. Add a `ToolDefinition` to `backend/app/tools/registry.py` with typed parameters.
+2. Implement an executor using fixed argv arrays in `backend/app/execution/native/`.
+3. Add the binary/runtime to `infrastructure/docker/worker.Dockerfile`.
+4. Add tests for parameter rejection and target policy.
+5. Enable the tool through the admin console once it is genuinely available.
+
+Planned integrations are labelled `planned` and cannot be executed. SudoDesk never
+fabricates scan results.
+
+## Testing
+
+```bash
+cd backend && .venv/Scripts/python -m pytest      # 48 passed (Windows)
+cd frontend && npm test                           # 4 passed
+cd frontend && npm run build                      # typecheck + production build
+```
+
+Backend tests cover authentication, authorization, validation, target policy,
+job lifecycle, report generation, uploads and terminal sessions. Frontend tests
+cover formatting helpers and honest tool availability rendering. Tests never scan
+external systems.
+
+## Troubleshooting
+
+| Symptom | Cause / action |
+| --- | --- |
+| `Unable to reach the SudoDesk API` | Backend not running, or the Vite proxy target is wrong. Start uvicorn on `:8000`. |
+| Login succeeds then redirects back | Cookies blocked, or frontend/API served on different origins without the proxy. Serve both through the same origin. |
+| `Missing or invalid CSRF token` | A client called a mutating endpoint without the token from `/api/v1/auth/me`. |
+| Health shows Redis unavailable | Redis is not running; set `EXECUTION_MODE=inline` for development or start Redis. |
+| Tool shows `unavailable` | Its binary/runtime is missing in the worker image. Check the admin system page. |
+| Nmap reports limited results | The worker runs unprivileged and cannot perform privileged OS fingerprinting. |
+| Terminal is disabled | An administrator disabled it, or the session cap/expiry was reached. |
+| Docker build cannot connect | Ensure the Docker daemon is running; Compose config alone can be checked with `docker compose config`. |
+
+## Security considerations
+
+Read [SECURITY.md](SECURITY.md) before deploying. Key points: use TLS and
+`SECURE_COOKIES=true`; set unique secrets; keep PostgreSQL/Redis internal; replace
+default lab targets; run behind the provided Nginx; review every tool's
+authorization requirements; and understand that the bundled worker is a separate
+container, not a per-tool VM.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Installation](docs/INSTALLATION.md)
+- [API reference](docs/API.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Security model](docs/SECURITY.md)
+- [Tool containers](tool-containers/README.md)
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
