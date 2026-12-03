@@ -231,7 +231,7 @@ async def create_job(
             job_id=job_id,
             sequence=1,
             level="info",
-            message=f"Job queued for {definition.name}",
+            message=f"Job queued on isolated worker for {definition.name}",
         )
     )
     await record_audit(
