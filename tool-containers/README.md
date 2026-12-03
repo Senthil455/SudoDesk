@@ -1,0 +1,45 @@
+# Tool containers
+
+SudoDesk executes catalog tools in a dedicated **worker image**, never in the API
+process or on the host. The worker image (`infrastructure/docker/worker.Dockerfile`)
+contains the validated binaries the registry expects:
+
+| Tool | Package | Executed by |
+| --- | --- | --- |
+| Nmap | `nmap` | `app.execution.native.network.nmap_scan` (fixed argv) |
+| Traceroute | `traceroute` | fixed argv |
+| WHOIS | `whois` | fixed argv |
+| DNS Lookup | `dnspython` | native resolver |
+| WhatWeb / Nikto | `whatweb`, `nikto` | fixed argv |
+| ExifTool | `libimage-exiftool-perl` | fixed argv |
+| Binwalk | `binwalk` | fixed argv |
+| File Analyzer / Hash | Python | native, entropy + hashing |
+
+Tools that are not installed (for example OWASP ZAP, Nuclei, Metasploit,
+Autopsy, Volatility, John, Hashcat, CyberChef/OpenSSL wrappers) are reported by
+the registry as **planned** or **unavailable**. They cannot be enabled through the
+UI until an executor and a sandboxed container profile exist.
+
+## Terminal gateway
+
+`terminal/` builds the isolated terminal service. It receives a signed, expiring
+token from the backend, verifies it with HMAC-SHA256, and spawns `/bin/bash` in a
+per-session workspace inside the container. It has no host bind mounts, no Docker
+socket, no backend environment and no database credentials. CPU, memory, process
+and file-descriptor limits are applied with `setrlimit`; the container itself is
+read-only with `cap_drop: ALL` and a tmpfs workspace.
+
+## Adding a new tool safely
+
+1. Add a `ToolDefinition` to `backend/app/tools/registry.py` with an allowlisted
+   parameter schema and an executor name.
+2. Implement the executor in `backend/app/execution/native/` using fixed argv
+   arrays — never shell strings.
+3. Add the binary/runtime to the worker image and extend
+   `probe_binary_capabilities()` if it should be detected.
+4. Add a backend test covering rejected parameters and the target policy.
+5. Only then mark the tool `enabled` in the catalog.
+
+Container-per-tool isolation (one short-lived container per execution) is a
+future hardening step; the current worker is a separate, least-privilege
+container from the API and database.
