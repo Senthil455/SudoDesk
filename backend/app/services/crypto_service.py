@@ -112,7 +112,7 @@ def password_strength(password: str) -> dict:
     if sequential:
         feedback.append("Avoid keyboard sequences and consecutive runs.")
     if common:
-        feedback.append("This password appears in common-password lists.")
+        feedback.append("This passphrase appears in common-credential lists.")
     if length >= 16 and not repeated and not common:
         feedback.append("Good length. Prefer a unique passphrase you do not reuse anywhere.")
 
