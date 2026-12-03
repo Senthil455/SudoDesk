@@ -17,13 +17,12 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
+  DropdownLabel,
+  DropdownSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { SearchDialog } from "@/components/layout/search-dialog";
@@ -127,8 +126,8 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-80">
-            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-            <DropdownMenuSeparator />
+            <DropdownLabel>Notifications</DropdownLabel>
+            <DropdownSeparator />
             {notificationCount === 0 ? (
               <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">No new notifications.</p>
             ) : (
@@ -173,7 +172,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
               <p className="truncate text-xs font-medium">{user?.full_name}</p>
               <p className="truncate text-[10.5px] text-muted-foreground">{user?.email}</p>
             </div>
-            <DropdownMenuSeparator />
+            <DropdownSeparator />
             <DropdownMenuItem onSelect={() => navigate("/profile")}>
               <CircleUser className="size-3.5" /> Profile
             </DropdownMenuItem>
@@ -185,7 +184,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
                 <ShieldCheck className="size-3.5" /> Admin console
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuSeparator />
+            <DropdownSeparator />
             <DropdownMenuItem onSelect={signOut} className="text-red-300 focus:text-red-200">
               <LogOut className="size-3.5" /> Sign out
             </DropdownMenuItem>
