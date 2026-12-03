@@ -9,6 +9,7 @@ x-common-security: &common-security
 x-backend-env: &backend-env
   ENVIRONMENT: ${ENVIRONMENT:-production}
   DEBUG: ${DEBUG:-false}
+  SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sudodesk}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-sudodesk}
   REDIS_URL: redis://redis:6379/0
   CELERY_BROKER_URL: redis://redis:6379/0

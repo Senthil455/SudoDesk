@@ -85,9 +85,13 @@ class Settings(BaseSettings):
 
     @field_validator("secret_key", mode="after")
     @classmethod
-    def _generate_dev_secret(cls, value: str) -> str:
+    def _generate_dev_secret(cls, value: str, info) -> str:
         # Ephemeral secret for local development; production must provide one.
-        return value or secrets.token_urlsafe(48)
+        if value.strip():
+            return value
+        if info.data.get("environment") == "production":
+            raise ValueError("SECRET_KEY must be set to a non-empty value in production")
+        return secrets.token_urlsafe(48)
 
     @field_validator("terminal_gateway_secret", mode="after")
     @classmethod
