@@ -19,7 +19,10 @@ x-backend-env: &backend-env
   REPORT_DIR: /data/reports
   TERMINAL_WORKSPACE_DIR: /data/terminal
   TERMINAL_GATEWAY_URL: ws://terminal-gateway:8081
-  TERMINAL_GATEWAY_SECRET: ${TERMINAL_GATEWAY_SECRET:-${SECRET_KEY}}
+  TERMINAL_GATEWAY_HEALTH_URL: http://terminal-gateway:8082/health
+  # Nested expansion keeps the gateway and backend on the same secret even
+  # when TERMINAL_GATEWAY_SECRET is not set separately.
+  TERMINAL_GATEWAY_SECRET: ${TERMINAL_GATEWAY_SECRET:-${SECRET_KEY:?Set SECRET_KEY in .env}}
   FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
   ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8080}
   SECURE_COOKIES: ${SECURE_COOKIES:-false}
@@ -145,6 +148,17 @@ services:
     cpus: 0.5
     expose:
       - "8081"
+      - "8082"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; s=socket.create_connection(('127.0.0.1', 8082), 3); s.close()"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
 
   frontend:
     <<: *common-security

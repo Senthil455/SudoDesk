@@ -45,10 +45,10 @@ async def terminal_health() -> HealthService:
         )
     import httpx
 
-    http_url = settings.terminal_gateway_url.replace("ws://", "http://").replace("wss://", "https://").rstrip("/")
+    health_url = settings.terminal_gateway_health_endpoint
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            response = await client.get(f"{http_url}/health")
+        async with httpx.AsyncClient(timeout=3.0, trust_env=False) as client:
+            response = await client.get(health_url)
         if response.status_code == 200:
             return HealthService(name="terminal", status="healthy", detail="Terminal gateway responding")
         return HealthService(name="terminal", status="degraded", detail=f"Gateway returned HTTP {response.status_code}")

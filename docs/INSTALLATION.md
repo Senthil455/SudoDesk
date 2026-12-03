@@ -51,6 +51,7 @@ Minimum production values:
 | `SECURE_COOKIES` | `true` only behind HTTPS |
 | `AUTHORIZED_TARGETS` | Comma-separated extra hosts/CIDRs you own |
 | `TERMINAL_GATEWAY_SECRET` | Optional; set explicitly in production |
+| `TERMINAL_GATEWAY_HEALTH_URL` | Optional; defaults to the gateway host on port 8082 |
 | `BOOTSTRAP_ADMIN_*` | One-time first administrator |
 
 Never commit `.env`. It is ignored by git.
@@ -185,6 +186,11 @@ point `TERMINAL_GATEWAY_URL` at `ws://<host>:8081`, ensure the backend can reach
 that network, and set the same `TERMINAL_GATEWAY_SECRET` on both services. When
 the variable is empty the backend derives the secret from `SECRET_KEY`; the
 gateway container does the same only if given `SECRET_KEY`.
+
+The gateway serves its HTTP health check on port `8082`. The backend probes
+`http://<gateway-host>:8082/health` by default; set
+`TERMINAL_GATEWAY_HEALTH_URL` if the gateway is reachable through a different
+hostname, port or path. Compose sets this automatically.
 
 ## SMTP and password resets
 

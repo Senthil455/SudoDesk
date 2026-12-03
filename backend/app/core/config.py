@@ -4,6 +4,7 @@ import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -60,6 +61,8 @@ class Settings(BaseSettings):
     terminal_enabled: bool = True
     terminal_gateway_url: str = ""
     terminal_gateway_secret: str = ""
+    terminal_gateway_health_url: str = ""
+    terminal_gateway_health_port: int = Field(default=8082, ge=1, le=65535)
     terminal_idle_timeout_minutes: int = 30
     terminal_session_ttl_minutes: int = 120
 
@@ -104,6 +107,28 @@ class Settings(BaseSettings):
     @property
     def origins(self) -> list[str]:
         return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+
+    @property
+    def terminal_gateway_health_endpoint(self) -> str:
+        """HTTP health endpoint for the WebSocket gateway.
+
+        The gateway serves WebSocket traffic and health checks on separate
+        ports. Prefer an explicit URL, otherwise derive the health port from
+        the configured WebSocket URL.
+        """
+        if self.terminal_gateway_health_url:
+            return self.terminal_gateway_health_url
+        if not self.terminal_gateway_url:
+            return ""
+        parts = urlsplit(self.terminal_gateway_url)
+        host = parts.hostname or ""
+        if not host:
+            return ""
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"
+        scheme = "https" if parts.scheme in {"wss", "https"} else "http"
+        netloc = f"{host}:{self.terminal_gateway_health_port}"
+        return urlunsplit((scheme, netloc, "/health", "", ""))
 
     @property
     def authorized_target_list(self) -> list[str]:
