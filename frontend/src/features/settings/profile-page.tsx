@@ -15,6 +15,7 @@ export default function ProfilePage() {
   const user = useAuthStore((state) => state.user);
   const setSession = useAuthStore((state) => state.setSession);
   const permissions = useAuthStore((state) => state.permissions);
+  const preferences = useAuthStore((state) => state.preferences);
   const [fullName, setFullName] = useState(user?.full_name ?? "");
   const [saving, setSaving] = useState(false);
 
@@ -25,7 +26,7 @@ export default function ProfilePage() {
     try {
       const updated = await api.patch<User>("/auth/profile", { full_name: fullName.trim() });
       const csrf = (await api.get<{ csrf_token: string }>("/auth/me")).csrf_token;
-      setSession(updated, csrf, permissions);
+      setSession(updated, csrf, permissions, preferences);
       toast.success("Profile updated");
     } catch (error) {
       toast.error(error instanceof ApiError ? error.message : "Could not update the profile");

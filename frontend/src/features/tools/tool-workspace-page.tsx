@@ -59,7 +59,7 @@ export default function ToolWorkspacePage() {
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const initialized = useRef(false);
+  const initializedFor = useRef<string | null>(null);
 
   const { data: history, isLoading: historyLoading } = useJobs({ toolId, page: 1 });
   const { data: job } = useJob(activeJobId ?? undefined);
@@ -70,8 +70,12 @@ export default function ToolWorkspacePage() {
   useJobLive(activeJobId ?? undefined);
 
   useEffect(() => {
-    if (!tool || initialized.current) return;
-    initialized.current = true;
+    if (!tool || initializedFor.current === tool.id) return;
+    initializedFor.current = tool.id;
+    setAuthorized(false);
+    setAuthorizationReference("");
+    setFormError(null);
+    setActiveJobId(null);
     try {
       const saved = localStorage.getItem(`sudodesk.config.${tool.id}`);
       if (saved) {
