@@ -145,7 +145,7 @@ TOOLS: list[ToolDefinition] = [
         target_param="name",
         network_policy="public-info",
         params=[
-            ParamSpec("name", "Domain or IP", "text", placeholder="example.org", help="For PTR lookups enter an IP address.", max_length=253),
+            ParamSpec("name", "Domain or IP", "host", placeholder="example.org", help="For PTR lookups enter an IP address.", max_length=253),
             ParamSpec(
                 "record_type",
                 "Record type",
