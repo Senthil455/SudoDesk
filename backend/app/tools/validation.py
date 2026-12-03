@@ -6,6 +6,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from app.core.errors import ValidationAppError
+from app.execution.native.intel import identify_hash
 from app.tools.registry import ParamSpec, ToolDefinition
 
 _HOSTNAME_RE = re.compile(r"^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*\.?$")
@@ -201,6 +202,9 @@ def normalize_params(tool: ToolDefinition, raw: Any) -> dict[str, Any]:
                 ipaddress.ip_address(cleaned.get("name", ""))
             except ValueError:
                 _fail("PTR lookups require an IPv4 or IPv6 address")
+    if tool.id == "hash-identify":
+        if not identify_hash(str(cleaned.get("hash", ""))):
+            _fail("Hash: the value does not match a known password-hash format")
     if tool.id == "cve-lookup":
         cve = cleaned.get("cve_id", "")
         if not _CVE_RE.match(cve):
