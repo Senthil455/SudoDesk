@@ -28,7 +28,6 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState, ErrorState, Spinner } from "@/components/ui/feedback";
 import { FindingsList, JobStatusPill } from "@/components/job-widgets";
-import { ToolIcon } from "@/components/tool-icon";
 import { FileField } from "@/features/tools/file-field";
 import { api, ApiError } from "@/lib/api";
 import { queryKeys, useCancelJob, useJob, useJobLogs, useJobs, useToggleFavorite, useTool } from "@/lib/queries";
