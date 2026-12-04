@@ -10,7 +10,7 @@ import dns.exception
 import dns.resolver
 import dns.reversename
 
-from app.execution.context import ExecutionContext, ToolExecutionError, ToolResult, finding
+from app.execution.context import ExecutionContext, ToolCancelled, ToolExecutionError, ToolResult, finding
 
 
 async def dns_lookup(ctx: ExecutionContext) -> ToolResult:
@@ -158,6 +158,112 @@ async def ip_information(ctx: ExecutionContext) -> ToolResult:
     ]
     ctx.output.add("\n".join(lines) + "\n")
     return ToolResult(summary=info)
+
+
+async def tcp_probe(ctx: ExecutionContext) -> ToolResult:
+    """Bounded TCP connectivity check (netcat-style, without a raw shell).
+
+    Connects to an explicit, validated port list with a short timeout and
+    optionally reads a small service banner. No flags, tunnels, listeners or
+    arbitrary netcat behaviour are exposed.
+    """
+    from app.execution.native.commands import SENSITIVE_PORTS, expand_ports
+    from app.services.target_policy import evaluate_target
+
+    target = str(ctx.params["target"]).strip()
+    try:
+        ports = expand_ports(str(ctx.params["ports"]))
+    except ValueError as exc:
+        raise ToolExecutionError(str(exc)) from exc
+    try:
+        timeout = float(ctx.params.get("timeout_seconds", 3))
+    except (TypeError, ValueError):
+        timeout = 3.0
+    timeout = max(0.5, min(timeout, 10.0))
+    grab_banner = str(ctx.params.get("banner", "false")) == "true"
+
+    # Re-check the target policy at the socket layer (defense in depth).
+    decision = await evaluate_target(ctx.tool, target, ctx.extra_authorized_targets)
+    if not decision.allowed:
+        raise ToolExecutionError(decision.reason)
+
+    await ctx.log(
+        "info",
+        f"Checking {len(ports)} TCP port(s) on {target} with a {timeout:g}s connect timeout",
+    )
+    semaphore = asyncio.Semaphore(25)
+
+    async def check(port: int) -> dict:
+        async with semaphore:
+            if await ctx.cancelled():
+                raise ToolCancelled()
+            started = asyncio.get_running_loop().time()
+            state = "error"
+            banner = None
+            try:
+                reader, writer = await asyncio.wait_for(
+                    asyncio.open_connection(target, port), timeout=timeout
+                )
+                state = "open"
+                try:
+                    if grab_banner:
+                        raw = await asyncio.wait_for(reader.read(256), timeout=1.0)
+                        if raw:
+                            banner = raw.decode("utf-8", errors="replace").strip()[:200]
+                except (asyncio.TimeoutError, OSError):
+                    pass
+                finally:
+                    writer.close()
+                    try:
+                        await writer.wait_closed()
+                    except OSError:
+                        pass
+            except ConnectionRefusedError:
+                state = "closed"
+            except asyncio.TimeoutError:
+                state = "timeout"
+            except (OSError, ValueError):
+                state = "error"
+            elapsed_ms = int((asyncio.get_running_loop().time() - started) * 1000)
+            return {"port": port, "state": state, "latency_ms": elapsed_ms, "banner": banner}
+
+    checks = await asyncio.gather(*(check(port) for port in ports))
+    open_ports = [item for item in checks if item["state"] == "open"]
+
+    lines = [
+        f"TCP connectivity check for {target}",
+        f"Ports checked: {len(checks)}; open: {len(open_ports)}",
+        "",
+    ]
+    for item in checks:
+        suffix = f"  {item['banner']}" if item["banner"] else ""
+        lines.append(f"{item['port']}/tcp  {item['state']:<8} {item['latency_ms']} ms{suffix}")
+    if grab_banner:
+        lines += ["", "Banner capture is limited to 256 bytes per open port."]
+    ctx.output.add("\n".join(lines) + "\n")
+
+    findings: list[dict] = []
+    for item in open_ports:
+        meta = SENSITIVE_PORTS.get(item["port"])
+        if meta:
+            title, severity, recommendation = meta
+            findings.append(
+                finding(
+                    title,
+                    severity,
+                    f"TCP port {item['port']} accepted a connection on {target}.",
+                    recommendation,
+                    evidence=item["banner"],
+                )
+            )
+    summary = {
+        "target": target,
+        "ports_checked": len(checks),
+        "open_ports": [item["port"] for item in open_ports],
+        "timeout_seconds": timeout,
+        "results": checks,
+    }
+    return ToolResult(summary=summary, findings=findings, metadata={"banner_grab": grab_banner})
 
 
 async def nmap_scan(ctx: ExecutionContext) -> ToolResult:
