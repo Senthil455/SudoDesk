@@ -19,7 +19,7 @@ server-side target policy, and every job, report and terminal action is recorded
 
 | Area | State |
 | --- | --- |
-| Backend API (FastAPI, 50 routes) | Working, 48 automated tests passing |
+| Backend API (FastAPI, 50 routes) | Working, 54 automated tests passing |
 | Frontend (React/Vite, 20+ pages) | Working, builds cleanly, 4 tests passing |
 | Authentication, RBAC, CSRF, rate limits | Working |
 | Tool registry and availability reporting | Working (30 tools, 13 executable in the current worker) |
@@ -27,7 +27,7 @@ server-side target policy, and every job, report and terminal action is recorded
 | Reports (PDF, JSON, CSV, HTML) | Working |
 | Browser terminal | Working via restricted emulator; optional isolated PTY gateway included |
 | Admin console (users, tools, system, audit, config) | Working |
-| Docker Compose stack | Written and configuration-validated; images were **not built** in this environment because the Docker daemon was unavailable |
+| Docker Compose stack | Written; images were **not built** in this environment because the Docker daemon was unavailable |
 
 ## Main features
 
@@ -78,7 +78,7 @@ Browser (React + TanStack Query)
         │  HTTPS + cookie session + CSRF header
         ▼
 Nginx ──► FastAPI API ──► PostgreSQL
-             │      └──► Redis ──► Celery worker (isolated tool image)
+             │      └──► Redis ──► Celery worker + beat (isolated tool image)
              │                          └── stored job results
              ├──► WebSocket: job logs + terminal
              └──► Terminal gateway (optional, signed token, PTY sandbox)
@@ -97,7 +97,7 @@ sudodesk/
 │   ├── app/tools/          Tool registry and parameter validation
 │   ├── app/workers/        Celery app and tasks
 │   ├── alembic/            Database migrations
-│   └── tests/              48 backend tests
+│   └── tests/              54 backend tests
 ├── infrastructure/         Docker worker image + Nginx edge configuration
 ├── tool-containers/        Isolated terminal gateway image
 ├── docs/                   Architecture, API, installation, user guide, security
@@ -151,8 +151,8 @@ docker compose up --build -d
 # Open http://localhost:8080
 ```
 
-The stack provides PostgreSQL, Redis, the API, a Celery worker, the terminal
-gateway, the frontend and an Nginx edge proxy. PostgreSQL and Redis are not
+The stack provides PostgreSQL, Redis, the API, a Celery worker with a dedicated
+beat scheduler, the terminal gateway, the frontend and an Nginx edge proxy. PostgreSQL and Redis are not
 published. The full guide, including health checks and post-start admin creation,
 is in [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
@@ -195,7 +195,7 @@ fabricates scan results.
 ## Testing
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest      # 48 passed (Windows)
+cd backend && .venv/Scripts/python -m pytest      # 54 passed (Windows)
 cd frontend && npm test                           # 4 passed
 cd frontend && npm run build                      # typecheck + production build
 ```

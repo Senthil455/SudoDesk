@@ -126,14 +126,47 @@ services:
     pids_limit: 256
     cpus: 2.0
 
+  beat:
+    <<: *common-security
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/docker/worker.Dockerfile
+    env_file:
+      - .env
+    environment:
+      <<: *backend-env
+      EXECUTION_MODE: celery
+    command:
+      - celery
+      - -A
+      - app.workers.celery_app.celery_app
+      - beat
+      - --loglevel=INFO
+      - --schedule=/tmp/celerybeat-schedule
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - data
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    pids_limit: 64
+    cpus: 0.25
+    healthcheck:
+      disable: true
+
   terminal-gateway:
     <<: *common-security
     build:
       context: ./tool-containers/terminal
       dockerfile: Dockerfile
     environment:
-      TERMINAL_GATEWAY_SECRET: ${TERMINAL_GATEWAY_SECRET:-${SECRET_KEY}}
-      SECRET_KEY: ${SECRET_KEY}
+      TERMINAL_GATEWAY_SECRET: ${TERMINAL_GATEWAY_SECRET:-${SECRET_KEY:?Set SECRET_KEY in .env}}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       TERMINAL_GATEWAY_IDLE_SECONDS: ${TERMINAL_GATEWAY_IDLE_SECONDS:-1800}
     networks:
       - terminal

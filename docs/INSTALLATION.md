@@ -3,8 +3,8 @@
 SudoDesk supports two paths:
 
 1. **Local development** — SQLite + inline execution; no PostgreSQL/Redis required.
-2. **Docker Compose** — PostgreSQL, Redis, Celery worker, terminal gateway,
-   frontend and Nginx edge.
+2. **Docker Compose** — PostgreSQL, Redis, Celery worker and beat scheduler,
+   terminal gateway, frontend and Nginx edge.
 
 ## Prerequisites
 
@@ -124,7 +124,8 @@ Startup order:
    bootstraps the first admin if configured.
 3. The API reports healthy through `/api/v1/system/ping`.
 4. The worker joins the Celery queue and builds its binary capability list.
-5. Frontend and Nginx come up; Nginx exposes the SPA and proxies `/api`.
+5. The beat scheduler enqueues the periodic worker heartbeat.
+6. Frontend and Nginx come up; Nginx exposes the SPA and proxies `/api`.
 
 ### Health checks
 
