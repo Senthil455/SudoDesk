@@ -23,6 +23,17 @@ export default function AdminTools() {
     [data, search],
   );
 
+  const counts = useMemo(() => {
+    const totals: Record<string, number> = {
+      available: 0,
+      unavailable: 0,
+      planned: 0,
+      disabled: 0,
+    };
+    for (const tool of data ?? []) totals[tool.status] += 1;
+    return totals;
+  }, [data]);
+
   async function toggle(toolId: string, enabled: boolean) {
     setPending(toolId);
     try {
@@ -47,12 +58,20 @@ export default function AdminTools() {
       />
       <AdminTabs />
 
-      <div className="panel flex items-center gap-3 p-3">
-        <div className="relative min-w-0 flex-1">
+      <div className="panel flex flex-wrap items-center gap-3 p-3">
+        <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search tools…" className="pl-9" aria-label="Search tools" />
         </div>
-        {data ? <Badge variant="outline">{data.length} registered</Badge> : null}
+        {data ? (
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            <Badge variant="success">{counts.available} available</Badge>
+            <Badge variant="danger">{counts.unavailable} unavailable</Badge>
+            <Badge variant="warning">{counts.planned} planned</Badge>
+            {counts.disabled ? <Badge variant="secondary">{counts.disabled} disabled</Badge> : null}
+            <Badge variant="outline">{data.length} registered</Badge>
+          </div>
+        ) : null}
       </div>
 
       {isError ? (
