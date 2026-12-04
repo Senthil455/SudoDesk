@@ -94,7 +94,9 @@ def test_builders_use_fixed_argument_profiles(tmp_path: Path) -> None:
     sample = tmp_path / "sample.bin"
     sample.write_bytes(b"x")
     openssl_args = build_openssl_command(sample, "csr")
-    assert openssl_args[:3] == ["openssl", "req", "-in"]
+    assert openssl_args[:2] == ["openssl", "req"]
+    assert "-in" in openssl_args and "-inform" in openssl_args
+    assert openssl_args[openssl_args.index("-inform") + 1] == "DER"
     assert "-verify" in openssl_args and "-noout" in openssl_args
 
     volatility_args = build_volatility_command(sample, "windows.pslist")

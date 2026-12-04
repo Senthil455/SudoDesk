@@ -172,6 +172,14 @@ AUTOPSY_OPERATIONS = {
 MSF_SEARCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._/-]{1,79}$")
 
 
+def _openssl_input_format(path: Path) -> str:
+    try:
+        head = path.read_bytes()[:64].lstrip()
+    except OSError:
+        return "PEM"
+    return "PEM" if head.startswith(b"-----BEGIN") else "DER"
+
+
 def build_openssl_command(path: Path, operation: str) -> list[str]:
     subcommand = OPENSSL_OPERATIONS.get(operation)
     if subcommand is None:
@@ -179,7 +187,7 @@ def build_openssl_command(path: Path, operation: str) -> list[str]:
     args = ["openssl", subcommand]
     if subcommand == "pkey":
         args.append("-pubin")
-    args += ["-in", str(path), "-noout", "-text"]
+    args += ["-inform", _openssl_input_format(path), "-in", str(path), "-noout", "-text"]
     if subcommand == "x509":
         args += ["-nameopt", "RFC2253"]
     if subcommand == "req":

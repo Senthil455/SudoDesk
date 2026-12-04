@@ -212,6 +212,8 @@ async def volatility_scan(ctx: ExecutionContext) -> ToolResult:
         raise ToolExecutionError("The memory image is empty")
     await ctx.log("info", f"Running the pinned Volatility 3 plugin '{plugin}'")
     output = await ctx.run_command(args, timeout=min(ctx.timeout_seconds, 600), max_lines_logged=30)
+    if "unable to find plugin" in output.lower() or "plugin not found" in output.lower():
+        raise ToolExecutionError(f"Volatility could not load the plugin '{plugin}'")
     parsed = parse_volatility_output(output, plugin)
     findings: list[dict] = []
     if parsed["suspicious_indicators"]:
@@ -285,7 +287,10 @@ async def john_audit(ctx: ExecutionContext) -> ToolResult:
         "info",
         "Running a bounded John audit with the bundled minimal wordlist; recovered values are masked",
     )
-    await ctx.run_command(args, timeout=min(ctx.timeout_seconds, 180), max_lines_logged=10)
+    output = await ctx.run_command(args, timeout=min(ctx.timeout_seconds, 180), max_lines_logged=10)
+    lowered = output.lower()
+    if "no password hashes loaded" in lowered or "no password hashes left to crack" in lowered:
+        raise ToolExecutionError("John could not load any password hashes from the uploaded file")
     recovered = parse_pot_file(pot)
     findings: list[dict] = []
     if recovered:
@@ -361,7 +366,10 @@ async def hashcat_audit(ctx: ExecutionContext) -> ToolResult:
         "info",
         "Running a bounded Hashcat dictionary audit with the bundled minimal wordlist; GPU is not required",
     )
-    await ctx.run_command(args, timeout=min(ctx.timeout_seconds, 300), max_lines_logged=20)
+    output = await ctx.run_command(args, timeout=min(ctx.timeout_seconds, 300), max_lines_logged=20)
+    lowered = output.lower()
+    if "no hashes loaded" in lowered or "token length exception" in lowered or "no hash-mode matches" in lowered:
+        raise ToolExecutionError("Hashcat could not load the hash file for the selected mode")
     recovered = parse_hashcat_outfile(outfile)
     findings: list[dict] = []
     if recovered:
@@ -568,6 +576,9 @@ async def autopsy_analyze(ctx: ExecutionContext) -> ToolResult:
         raise ToolExecutionError(str(exc)) from exc
     await ctx.log("info", f"Running the Sleuth Kit '{operation}' listing used by Autopsy")
     output = await ctx.run_command(args, timeout=min(ctx.timeout_seconds, 600), max_lines_logged=20)
+    lowered = output.lower()
+    if "cannot determine file system type" in lowered or "not a valid" in lowered:
+        raise ToolExecutionError("Sleuth Kit could not identify a filesystem in the uploaded image")
     parsed = parse_fls_output(output)
     deleted = [entry for entry in parsed["entries"] if entry["deleted"]]
     suspicious = [
