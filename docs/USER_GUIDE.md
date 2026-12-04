@@ -72,16 +72,18 @@ at both ends so a wide prefix cannot include public space.
 
 No arbitrary flags are accepted. The built-in scanner is unprivileged: it uses
 TCP connect scans, banner reads and HTTP/TLS probes rather than OS fingerprinting.
+These profiles describe the built-in Nmap-style executor, not a real nmap binary.
 
 ### Web and forensics tools
 
 - HTTP Header Analyzer reports security headers and response metadata for an
   authorized URL.
 - TLS Inspector inspects certificate and protocol posture for an authorized host.
-- WhatWeb/Nikto/ZAP/Nuclei run built-in header, cookie, form, exposure and
-  fingerprint checks within the lab policy.
-- ExifTool and Binwalk parse uploaded files in-process, never touching the host
-  filesystem, and Binwalk never extracts embedded content.
+- WhatWeb, Nikto, OWASP ZAP Baseline and Nuclei run built-in header, cookie, form,
+  exposure and fingerprint checks within the lab policy — they are built-in Python
+  executors, not wrappers around those tools.
+- ExifTool-style and Binwalk-style parsers parse uploaded files in-process, never
+  touching the host filesystem, and the Binwalk-style scanner never extracts embedded content.
 - File Analyzer detects type, entropy, hashes, URLs, IPs, email addresses and
   suspicious keywords; File Hash returns SHA-256/SHA-1/MD5.
 
@@ -91,6 +93,9 @@ Uploads are hashed, size-limited and stored under the analysis area with generat
 names. They are never served back as executables. Delete old uploads to free your
 quota.
 
+All forensics and file tools (ExifTool-style, Binwalk-style, Volatility-style,
+autopsy-style, OpenSSL-style) are built-in Python executors that parse data in-process.
+
 ## Cryptography workbench
 
 - **Encode/decode:** Base64, URL, hex and HTML entities.
@@ -99,12 +104,15 @@ quota.
 - **Passphrase strength:** entropy, policy checks and offline estimate. Values are
   never stored, logged or audited.
 - **Certificate:** subject, issuer, validity, SANs, key and SHA-256 fingerprint.
+- **OpenSSL-style inspector, CSR/SSH-chain inspection** — built-in `cryptography` parsing, not a real openssl binary.
 
 ## Password security
 
 Use this page for your own hashes or authorized lab datasets. The built-in
 dictionary engine supports MD5, SHA-1, SHA-256, SHA-512 and NTLM against the
 uploaded file and a bundled wordlist; mask, rule and GPU attacks are not exposed.
+These are John/Hashcat-style built-in executors — not real John or Hashcat — and
+recovered values are masked before storage.
 
 ## Browser terminal
 
@@ -113,8 +121,8 @@ uploaded file and a bundled wordlist; mask, rule and GPU attacks are not exposed
 - Sessions expire after the configured TTL and idle timeout.
 - Every command is written to the audit log.
 - The terminal has no host filesystem, Docker socket or backend credentials.
-- With the gateway enabled it is a real restricted bash shell inside a container;
-  without it, a restricted emulator handles common commands.
+- With the gateway enabled it is a real restricted bash shell inside an isolated
+  container; without it, a restricted emulator handles common commands.
 
 ## Jobs and reports
 

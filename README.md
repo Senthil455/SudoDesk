@@ -19,10 +19,10 @@ server-side target policy, and every job, report and terminal action is recorded
 
 | Area | State |
 | --- | --- |
-| Backend API (FastAPI, 56 documented operations) | Working, 133 automated tests passing |
+| Backend API (FastAPI, 54 documented v1 operations + OpenAPI/Redoc/health) | Working, 124 automated tests passing (backend) / 4 (frontend) |
 | Frontend (React/Vite, 20+ pages) | Working, builds cleanly, 4 tests passing |
 | Authentication, RBAC, CSRF, rate limits | Working |
-| Tool registry and availability reporting | Working (61 tools; 45 native, 15 binary adapters and 1 configurable service) |
+| Tool registry and availability reporting | Working (61 tools; all 61 built-in native engines — no OS security binaries required) |
 | Job execution, logs, live WebSocket updates | Working |
 | Reports (PDF, JSON, CSV, HTML) | Working |
 | Browser terminal | Working via restricted emulator; optional isolated PTY gateway included |

@@ -21,8 +21,7 @@ SudoDesk supports two paths:
 There are **no tool packages to install**. Every catalog tool runs in-process
 using Python, `httpx` and `cryptography`, so nmap, exiftool, binwalk, ZAP, Nuclei,
 Metasploit, SearchSploit, Volatility, John, Hashcat and OpenSSL are not required
-on the API host or in the worker image. `libpq5` is the only extra system library
-the worker needs, and the base image already provides it.
+on the API host or in the worker image. No extra system library is required on the worker; the base image already provides everything the executors need.
 
 ## Environment configuration
 
@@ -134,7 +133,7 @@ Startup order:
 2. The backend entrypoint runs `alembic upgrade head`, seeds the registry and
    bootstraps the first admin if configured.
 3. The API reports healthy through `/api/v1/system/ping`.
-4. The worker joins the Celery queue and builds its binary capability list.
+4. The worker joins the Celery queue and builds its built-in executor capability list.
 5. The beat scheduler enqueues the periodic worker heartbeat.
 6. Frontend and Nginx come up; Nginx exposes the SPA and proxies `/api`.
 
@@ -146,7 +145,7 @@ docker compose ps
 docker compose logs -f backend
 ```
 
-### Verify binary tools in the worker
+### Verify executors in the worker
 
 Open **Admin → System** while signed in as an administrator and inspect
 *Worker capabilities*, or:
@@ -155,7 +154,7 @@ Open **Admin → System** while signed in as an administrator and inspect
 docker compose exec worker python -c "from app.execution.native import EXECUTORS; print(len(EXECUTORS))"
 ```
 
-All 57 job executors are built in, so no binary checks are needed. The two
+All 57 built-in executors are bundled in the worker image, so no binary checks are needed. The two
 advisory lookups (SearchSploit, Metasploit module search) download their public
 index once and cache it under `data/advisory-index/`.
 
@@ -185,10 +184,9 @@ docker compose up -d
 # backend entrypoint applies new Alembic migrations automatically
 ```
 
-### Custom tool binaries
+### Custom tool executors
 
-Edit `infrastructure/docker/worker.Dockerfile`, add the package, rebuild the
-worker. Do not add binaries to the API image.
+Every catalog tool is a built-in Python executor; there are no external binaries to install. If you add a new tool, implement its executor in `apps/api/app/execution/native/` and rebuild the worker image. Do not add tool binaries to the API image.
 
 ## Optional terminal gateway
 

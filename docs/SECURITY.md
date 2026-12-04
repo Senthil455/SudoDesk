@@ -93,14 +93,15 @@ deployment verification.
    probes; raw-socket techniques that require root are not used.
 3. **Built-in engines replace guest binaries.** Every catalog tool — including
    ZAP-, Nuclei-, Metasploit-, Volatility-, John-, Hashcat-, Autopsy-, ExifTool-,
-   Binwalk- and OpenSSL-style entries — runs from in-process Python code. Fidelity
-   is therefore bounded by that implementation: memory triage recovers strings,
-   headers and indicators rather than reconstructing kernel structures; disk
-   analysis parses MBR/GPT and FAT12/16/32 (other filesystems are reported, not
-   guessed); password audits use a bundled wordlist and mask recovered values;
-   and Metasploit remains metadata search only. SearchSploit and Metasploit read
-   their public indexes once and cache them locally. Nothing is simulated: a
-   check that cannot observe evidence reports nothing.
+   Binwalk- and OpenSSL-style entries — runs from in-process Python code. These
+   are built-in executors, not wrappers around those tools. Fidelity is therefore
+   bounded by that implementation: memory triage recovers strings, headers and
+   indicators rather than reconstructing kernel structures; disk analysis parses
+   MBR/GPT and FAT12/16/32 (other filesystems are reported, not guessed); password
+   audits use a bundled wordlist and mask recovered values; and Metasploit remains
+   metadata search only. SearchSploit and Metasploit read their public indexes once
+   and cache them locally. Nothing is simulated: a check that cannot observe evidence
+   reports nothing.
 4. **Active native checks are scope-bound.** DNS audit, AXFR, TLS cipher probing,
    HTTP method/CORS checks, content discovery and form inspection connect only to
    targets permitted by the lab policy. Content discovery uses a fixed path list

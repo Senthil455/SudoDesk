@@ -64,6 +64,9 @@ Create body:
 }
 ```
 
+(`tool_id` values are the built-in executor IDs from the registry, e.g. `nmap`,
+`whatweb`, `exiftool`, `openssl`, `cyberchef`; there are 61 tools, all built-in.)
+
 Jobs are owner-scoped. Invalid parameters return 422 with the validation message;
 blocked targets return 422 citing the lab policy; disabled tools return 422.
 

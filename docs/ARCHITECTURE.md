@@ -34,7 +34,7 @@ queues/cache primitives and an optional isolated terminal gateway.
                           ┌─────▼──────────────┐
                           │ Celery worker      │
                           │ isolated tool image│
-                          │ nmap, whois, ...   │
+                          │ built-in executors │
                           └────────────────────┘
 ```
 
@@ -97,8 +97,7 @@ queues/cache primitives and an optional isolated terminal gateway.
   Compose profile).
 
 Every tool executor is built into the application code (standard library, `httpx`
-and `cryptography`), so the API process and the worker run identical engines and no
-image needs an nmap, nikto or forensics binary.
+and `cryptography`), so the API process and the worker run identical engines and no image needs any external security binary; every tool is a built-in Python executor.
 
 ## Frontend architecture
 
@@ -122,7 +121,7 @@ image needs an nmap, nikto or forensics binary.
 
 ## Extension points
 
-- Add tools in `app/tools/registry.py` + an executor + worker dependency.
+- Add tools in `app/tools/registry.py` + an executor in `app/execution/native/` + rebuild the worker image.
 - Add report formats in `app/services/report_service.py`.
 - Add API modules under `app/api/v1/` and include the router in `app/main.py`.
 - Add UI features under `src/features/` and register a lazy route.
