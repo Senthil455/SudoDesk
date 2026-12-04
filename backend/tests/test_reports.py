@@ -81,6 +81,30 @@ def test_report_generation_formats_and_downloads(user_client: dict) -> None:
     assert client.get(reports["json"]["download_url"]).status_code == 404
 
 
+def test_reports_can_be_filtered_by_format(user_client: dict) -> None:
+    client: TestClient = user_client["client"]
+    job = create_completed_job(client)
+    for format_value in ("json", "html"):
+        response = client.post(
+            "/api/v1/reports",
+            json={
+                "job_id": job["id"],
+                "title": f"Format filter {format_value}",
+                "format": format_value,
+            },
+        )
+        assert response.status_code == 201, response.text
+
+    listing = client.get("/api/v1/reports", params={"format": "json"})
+    assert listing.status_code == 200
+    body = listing.json()
+    assert body["total"] == 1
+    assert [item["format"] for item in body["items"]] == ["json"]
+
+    invalid = client.get("/api/v1/reports", params={"format": "exe"})
+    assert invalid.status_code == 422
+
+
 def test_reports_require_finished_owned_jobs(user_client: dict) -> None:
     client: TestClient = user_client["client"]
     job = create_completed_job(client)

@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 
 from app.api.deps import CurrentUser, DBSession
 from app.core.config import settings
-from app.core.constants import JobStatus
+from app.core.constants import JobStatus, ReportFormat
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
 from app.core.rate_limit import rate_limiter
 from app.models import Job, Report, Tool, User
@@ -86,6 +86,7 @@ async def list_reports(
     page_size: int = Query(20, ge=1, le=100),
     all_users: bool = Query(False),
     search: str | None = Query(None, max_length=100),
+    format: ReportFormat | None = Query(None),
 ) -> ReportListOut:
     conditions = []
     if not (all_users and user.role == "admin"):
@@ -93,6 +94,8 @@ async def list_reports(
     if search:
         needle = f"%{search.strip()[:80]}%"
         conditions.append(Report.title.ilike(needle))
+    if format is not None:
+        conditions.append(Report.format == format.value)
     count_stmt = select(func.count()).select_from(Report)
     if conditions:
         count_stmt = count_stmt.where(*conditions)
