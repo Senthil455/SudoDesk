@@ -28,10 +28,12 @@ coverage/
 playwright-report/
 test-results/
 
-# Runtime data
-data/
-reports/
-uploads/
+# Runtime data (anchored so source directories such as
+# frontend/src/features/reports are still tracked)
+/data/
+/reports/
+/uploads/
+/logs/
 *.db
 *.sqlite
 *.sqlite3

@@ -151,15 +151,29 @@ export function useCancelJob() {
   });
 }
 
-export function useReports(params: { page?: number; search?: string; allUsers?: boolean } = {}) {
+export function useReports(
+  params: { page?: number; search?: string; format?: string; allUsers?: boolean } = {},
+) {
   const query = new URLSearchParams();
   if (params.page) query.set("page", String(params.page));
   if (params.search) query.set("search", params.search);
+  if (params.format) query.set("format", params.format);
   if (params.allUsers) query.set("all_users", "true");
   const suffix = query.toString();
   return useQuery({
     queryKey: queryKeys.reports(params as Record<string, unknown>),
     queryFn: () => api.get<ReportList>(`/reports${suffix ? `?${suffix}` : ""}`),
+  });
+}
+
+export function useDeleteReport() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (reportId: string) => api.delete(`/reports/${reportId}`),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["reports"] });
+      client.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
   });
 }
 
