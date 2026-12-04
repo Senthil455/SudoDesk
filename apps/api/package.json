@@ -1,5 +1,5 @@
 {
-  "name": "sudodesk-backend",
+  "name": "@sudodesk/api",
   "private": true,
   "version": "1.0.0",
   "description": "SudoDesk FastAPI backend, orchestrated by Turborepo.",
