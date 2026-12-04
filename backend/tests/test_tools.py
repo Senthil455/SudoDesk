@@ -35,11 +35,12 @@ def test_tools_can_be_filtered_by_availability_status(user_client: dict) -> None
 
     planned = client.get("/api/v1/tools", params={"status": "planned"})
     assert planned.status_code == 200
-    planned_rows = planned.json()
-    assert planned_rows
-    assert {row["status"] for row in planned_rows} == {"planned"}
-    assert "metasploit" in {row["id"] for row in planned_rows}
-    assert "netcat" not in {row["id"] for row in planned_rows}
+    assert planned.json() == []
+
+    rows = client.get("/api/v1/tools").json()
+    metasploit = next(row for row in rows if row["id"] == "metasploit")
+    assert metasploit["runtime"] == "binary"
+    assert metasploit["status"] in {"available", "unavailable"}
 
     available = client.get("/api/v1/tools", params={"status": "available"})
     assert available.status_code == 200

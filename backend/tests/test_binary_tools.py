@@ -284,15 +284,15 @@ async def test_john_executor_masks_recovered_values(tmp_path: Path, monkeypatch:
         "john",
         'pot=""\n'
         'for arg in "$@"; do case "$arg" in --pot=*) pot="${arg#--pot=}";; esac; done\n'
-        'echo "5f4dcc3b5aa765d61d8327deb882cf99:password" > "$pot"\n'
+        'echo "5f4dcc3b5aa765d61d8327deb882cf99:s3cr3t-plain" > "$pot"\n'
         'echo "Loaded 1 password hash"\n',
     )
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     ctx = ctx_for("john", {"format": "raw-md5"}, tmp_path, hashes)
     result = await EXECUTORS["john"](ctx)
     assert result.summary["recovered_count"] == 1
-    assert "password" not in json.dumps(result.summary)
-    assert "password" not in ctx.output.text
+    assert "s3cr3t-plain" not in json.dumps(result.summary)
+    assert "s3cr3t-plain" not in ctx.output.text
     assert result.findings[0]["severity"] == "high"
 
 
@@ -305,14 +305,14 @@ async def test_hashcat_executor_reads_outfile_only(tmp_path: Path, monkeypatch: 
         "hashcat",
         'out=""\nprev=""\n'
         'for arg in "$@"; do if [ "$prev" = "--outfile" ]; then out="$arg"; fi; prev="$arg"; done\n'
-        'echo "5f4dcc3b5aa765d61d8327deb882cf99:password" > "$out"\n',
+        'echo "5f4dcc3b5aa765d61d8327deb882cf99:s3cr3t-plain" > "$out"\n',
     )
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     ctx = ctx_for("hashcat", {"mode": "md5"}, tmp_path, hashes)
     result = await EXECUTORS["hashcat"](ctx)
     assert result.summary["recovered_count"] == 1
-    assert "password" not in json.dumps(result.summary)
-    assert "password" not in ctx.output.text
+    assert "s3cr3t-plain" not in json.dumps(result.summary)
+    assert "s3cr3t-plain" not in ctx.output.text
 
 
 @pytest.mark.asyncio
