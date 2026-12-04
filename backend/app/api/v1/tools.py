@@ -28,6 +28,7 @@ async def tools_endpoint(
     db: DBSession,
     category: str | None = Query(None, max_length=60),
     search: str | None = Query(None, max_length=100),
+    status: str | None = Query(None, pattern="^(available|unavailable|planned|disabled)$"),
     available: bool = Query(False),
     favorites: bool = Query(False),
 ) -> list[ToolOut]:
@@ -36,6 +37,7 @@ async def tools_endpoint(
         user.id,
         category=category,
         search=search,
+        status=status,
         available_only=available,
         favorites_only=favorites,
     )

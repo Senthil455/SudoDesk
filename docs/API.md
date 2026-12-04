@@ -34,7 +34,7 @@ the Compose edge proxy).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/tools` | List tools; filters: `category`, `search`, `available`, `favorites` |
+| GET | `/tools` | List tools; filters: `category`, `search`, `status` (`available`, `unavailable`, `planned`, `disabled`), `available`, `favorites` |
 | GET | `/tools/categories` | Categories with tool/available counts |
 | GET | `/tools/{tool_id}` | Full tool definition (parameters, docs, availability) |
 | GET | `/tools/{tool_id}/status` | Fresh availability probe |

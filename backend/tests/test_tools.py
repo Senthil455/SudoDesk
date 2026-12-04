@@ -30,6 +30,28 @@ def test_registry_contains_real_categories_and_honest_availability(user_client: 
     assert sum(category["tool_count"] for category in categories.json()) == len(rows)
 
 
+def test_tools_can_be_filtered_by_availability_status(user_client: dict) -> None:
+    client: TestClient = user_client["client"]
+
+    planned = client.get("/api/v1/tools", params={"status": "planned"})
+    assert planned.status_code == 200
+    planned_rows = planned.json()
+    assert planned_rows
+    assert {row["status"] for row in planned_rows} == {"planned"}
+    assert "netcat" in {row["id"] for row in planned_rows}
+
+    available = client.get("/api/v1/tools", params={"status": "available"})
+    assert available.status_code == 200
+    assert all(row["status"] == "available" and row["available"] for row in available.json())
+
+    unavailable = client.get("/api/v1/tools", params={"status": "unavailable"})
+    assert unavailable.status_code == 200
+    assert all(row["status"] == "unavailable" and not row["available"] for row in unavailable.json())
+
+    invalid = client.get("/api/v1/tools", params={"status": "broken"})
+    assert invalid.status_code == 422
+
+
 def test_tool_detail_status_and_search(user_client: dict) -> None:
     client: TestClient = user_client["client"]
     detail = client.get("/api/v1/tools/ip-info")

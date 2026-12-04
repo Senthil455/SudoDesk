@@ -109,6 +109,7 @@ async def list_tools(
     *,
     category: str | None = None,
     search: str | None = None,
+    status: str | None = None,
     available_only: bool = False,
     favorites_only: bool = False,
 ) -> list[ToolOut]:
@@ -135,6 +136,8 @@ async def list_tools(
             or needle in t.category_name.lower()
             or any(needle in tag.lower() for tag in t.tags)
         ]
+    if status:
+        result = [t for t in result if t.status == status]
     if available_only:
         result = [t for t in result if t.available]
     if favorites_only:
