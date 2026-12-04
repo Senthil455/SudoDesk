@@ -1,16 +1,21 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "stream",
+  "globalDependencies": ["pnpm-lock.yaml", "turbo.json", ".env.example"],
   "globalEnv": ["NODE_ENV", "ENVIRONMENT", "PYTHON"],
-  "globalPassThroughEnv": ["DATABASE_URL", "EXECUTION_MODE", "SECRET_KEY"],
+  "globalPassThroughEnv": ["DATABASE_URL", "EXECUTION_MODE", "SECRET_KEY", "TERMINAL_*"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.test.*", "!**/__tests__/**"],
+      "outputs": ["dist/**"],
+      "env": ["VITE_*", "NODE_ENV"]
     },
     "dev": {
+      "dependsOn": ["^build"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["VITE_*", "PYTHON"]
     },
     "start": {
       "dependsOn": ["build"],
@@ -18,16 +23,13 @@
       "persistent": true
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"],
+      "passThroughEnv": ["DATABASE_URL", "EXECUTION_MODE", "ENVIRONMENT"]
     },
     "typecheck": {
-      "dependsOn": ["^build"]
-    },
-    "migrate": {
-      "cache": false
-    },
-    "init": {
-      "cache": false
+      "dependsOn": ["^build"],
+      "outputs": []
     },
     "clean": {
       "cache": false

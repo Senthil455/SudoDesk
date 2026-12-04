@@ -1,6 +1,6 @@
 packages:
-  - frontend
-  - backend
+  - apps/*
+  - packages/*
 
 # Dependencies with platform binaries must run their install scripts.
 # pnpm 11+ requires an explicit decision for every package with one.

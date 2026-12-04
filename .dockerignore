@@ -1,13 +1,14 @@
 .git
 .gitignore
+.github
 **/node_modules
 **/__pycache__
 **/*.pyc
-frontend/dist
-frontend/.vite
-backend/.venv
-backend/data
-backend/test-output.txt
+apps/web/dist
+apps/web/.vite
+apps/api/.venv
+apps/api/data
+apps/api/test-output.txt
 docs
 tool-containers
 infrastructure
@@ -15,4 +16,5 @@ infrastructure
 .env.*
 !.env.example
 .turbo
+**/.turbo
 *.md

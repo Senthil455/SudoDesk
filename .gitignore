@@ -16,8 +16,8 @@ venv/
 htmlcov/
 .mypy_cache/
 .ruff_cache/
-backend/data/
-backend/.data/
+apps/api/data/
+apps/api/.data/
 
 # Node / pnpm / Turborepo
 node_modules/
@@ -32,7 +32,7 @@ test-results/
 pnpm-debug.log*
 
 # Runtime data (anchored so source directories such as
-# frontend/src/features/reports are still tracked)
+# apps/web/src/features/reports are still tracked)
 /data/
 /reports/
 /uploads/

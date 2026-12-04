@@ -21,8 +21,8 @@ echo "[sudodesk] installing workspace dependencies"
 pnpm install --frozen-lockfile
 
 echo "[sudodesk] applying migrations and seeding the registry"
-pnpm --filter sudodesk-backend migrate
-pnpm --filter sudodesk-backend init
+pnpm --filter @sudodesk/api migrate
+pnpm --filter @sudodesk/api init
 
 echo "[sudodesk] starting API on http://127.0.0.1:8000 and web UI on http://localhost:5173"
 exec pnpm dev

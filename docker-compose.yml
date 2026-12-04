@@ -68,7 +68,7 @@ services:
   backend:
     <<: *common-security
     build:
-      context: ./backend
+      context: ./apps/api
       dockerfile: Dockerfile
     env_file:
       - .env
@@ -100,8 +100,8 @@ services:
   worker:
     <<: *common-security
     build:
-      context: ./backend
-      dockerfile: ../infrastructure/docker/worker.Dockerfile
+      context: ./apps/api
+      dockerfile: ../../infrastructure/docker/worker.Dockerfile
     env_file:
       - .env
     environment:
@@ -129,8 +129,8 @@ services:
   beat:
     <<: *common-security
     build:
-      context: ./backend
-      dockerfile: ../infrastructure/docker/worker.Dockerfile
+      context: ./apps/api
+      dockerfile: ../../infrastructure/docker/worker.Dockerfile
     env_file:
       - .env
     environment:
@@ -197,7 +197,7 @@ services:
     <<: *common-security
     build:
       context: .
-      dockerfile: frontend/Dockerfile
+      dockerfile: apps/web/Dockerfile
     networks:
       - edge
     read_only: true

@@ -13,11 +13,11 @@
     "start": "turbo run start",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "clean": "turbo run clean",
-    "backend": "pnpm --filter sudodesk-backend",
-    "frontend": "pnpm --filter sudodesk-frontend",
-    "db:migrate": "pnpm --filter sudodesk-backend migrate",
-    "db:init": "pnpm --filter sudodesk-backend init"
+    "clean": "turbo run clean && rm -rf .turbo",
+    "api": "pnpm --filter @sudodesk/api",
+    "web": "pnpm --filter @sudodesk/web",
+    "db:migrate": "pnpm --filter @sudodesk/api migrate",
+    "db:init": "pnpm --filter @sudodesk/api init"
   },
   "devDependencies": {
     "turbo": "2.11.13"
