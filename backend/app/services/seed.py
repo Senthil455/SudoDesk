@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.database import AsyncSessionLocal
 from app.core.security import hash_password, validate_password_strength
 from app.models import Tool, ToolCategory, User, UserSettings
+from app.schemas.validators import normalize_email
 from app.tools.registry import TOOLS
 from app.core.constants import CATEGORY_SEED, Role
 from app.services.config_service import seed_configs
@@ -94,8 +95,15 @@ async def bootstrap_admin(db: AsyncSession) -> None:
     if errors:
         logger.warning("bootstrap admin not created: %s", ", ".join(errors))
         return
+    try:
+        bootstrap_email = normalize_email(settings.bootstrap_admin_email)
+    except ValueError:
+        logger.warning(
+            "bootstrap admin not created: BOOTSTRAP_ADMIN_EMAIL is not a valid email address"
+        )
+        return
     user = User(
-        email=settings.bootstrap_admin_email.strip().lower(),
+        email=bootstrap_email,
         full_name=settings.bootstrap_admin_name,
         password_hash=await asyncio.to_thread(hash_password, settings.bootstrap_admin_password),
         role=Role.ADMIN.value,

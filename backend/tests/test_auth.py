@@ -154,3 +154,28 @@ def test_preferences_are_persisted(client: TestClient) -> None:
     assert response.status_code == 200
     me = client.get("/api/v1/auth/me").json()
     assert me["preferences"]["theme"] == "dark"
+
+
+def test_reserved_lab_domains_are_usable_for_login(client: TestClient) -> None:
+    """The bootstrap example uses admin@sudodesk.local; login must accept it."""
+    email = f"lab-{uuid.uuid4().hex[:10]}@sudodesk.local"
+    created = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "full_name": "Lab Operator", "password": PASSWORD},
+    )
+    assert created.status_code == 201, created.text
+    # Normalisation is applied consistently (case and trailing space).
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": f"  {email.upper()} ", "password": PASSWORD},
+    )
+    assert login.status_code == 200, login.text
+    assert login.json()["user"]["email"] == email
+
+
+def test_invalid_email_is_rejected(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"email": "not-an-email", "full_name": "No Email", "password": PASSWORD},
+    )
+    assert response.status_code == 422

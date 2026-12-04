@@ -3,14 +3,15 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.core.security import validate_password_strength
 from app.schemas.common import APIModel, Message
+from app.schemas.validators import EmailAddress
 
 
 class RegisterRequest(BaseModel):
-    email: EmailStr
+    email: EmailAddress
     full_name: str = Field(min_length=2, max_length=120)
     password: str = Field(min_length=10, max_length=256)
 
@@ -32,13 +33,13 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: EmailAddress
     password: str = Field(min_length=1, max_length=256)
     remember: bool = False
 
 
 class ForgotPasswordRequest(BaseModel):
-    email: EmailStr
+    email: EmailAddress
 
 
 class ResetPasswordRequest(BaseModel):
@@ -69,7 +70,7 @@ class ChangePasswordRequest(BaseModel):
 
 class UserOut(APIModel):
     id: str
-    email: EmailStr
+    email: EmailAddress
     full_name: str
     role: str
     is_active: bool

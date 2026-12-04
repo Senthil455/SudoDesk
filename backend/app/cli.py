@@ -13,14 +13,15 @@ from app.core.database import AsyncSessionLocal, engine
 from app.core.logging import configure_logging, logger
 from app.core.security import hash_password, validate_password_strength
 from app.models import Base, User, UserSettings
+from app.schemas.validators import normalize_email
 from app.services.seed import bootstrap_admin, seed_registry
 
 
 def _email(value: str) -> str:
-    value = value.strip().lower()
-    if "@" not in value or len(value) > 320:
-        raise argparse.ArgumentTypeError("enter a valid email address")
-    return value
+    try:
+        return normalize_email(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
 async def _has_tables() -> bool:
