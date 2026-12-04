@@ -146,7 +146,13 @@ Open **Admin → System** while signed in as an administrator and inspect
 ```bash
 docker compose exec worker nmap --version
 docker compose exec worker exiftool -ver
+docker compose exec worker openssl version
 ```
+
+ZAP, Metasploit, Volatility 3, John, Hashcat, Autopsy/Sleuth Kit and the other
+optional adapters remain unavailable until their executables are added to a custom
+worker image. CyberChef additionally requires `CYBERCHEF_URL` in `.env`; see
+`tool-containers/README.md`.
 
 ### Create an administrator after startup
 

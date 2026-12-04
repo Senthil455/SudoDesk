@@ -19,10 +19,10 @@ server-side target policy, and every job, report and terminal action is recorded
 
 | Area | State |
 | --- | --- |
-| Backend API (FastAPI, 56 documented operations) | Working, 116 automated tests passing |
+| Backend API (FastAPI, 56 documented operations) | Working, 133 automated tests passing |
 | Frontend (React/Vite, 20+ pages) | Working, builds cleanly, 4 tests passing |
 | Authentication, RBAC, CSRF, rate limits | Working |
-| Tool registry and availability reporting | Working (61 tools; 45 native, plus binary tools when installed in the worker) |
+| Tool registry and availability reporting | Working (61 tools; 45 native, 15 binary adapters and 1 configurable service) |
 | Job execution, logs, live WebSocket updates | Working |
 | Reports (PDF, JSON, CSV, HTML) | Working |
 | Browser terminal | Working via restricted emulator; optional isolated PTY gateway included |
@@ -99,7 +99,7 @@ sudodesk/
 │   ├── app/tools/          Tool registry and parameter validation
 │   ├── app/workers/        Celery app and tasks
 │   ├── alembic/            Database migrations
-│   └── tests/              116 backend tests
+│   └── tests/              133 backend tests
 ├── infrastructure/         Docker worker image + Nginx edge configuration
 ├── tool-containers/        Isolated terminal gateway image
 ├── docs/                   Architecture, API, installation, user guide, security
@@ -191,15 +191,17 @@ shared environments.
 4. Add tests for parameter rejection and target policy.
 5. Enable the tool through the admin console once it is genuinely available.
 
-Planned integrations are labelled `planned` and cannot be executed. The registry,
-dashboard and admin console expose available, unavailable, planned and disabled
-counts, and the registry can be filtered by status. SudoDesk never
-fabricates scan results.
+The registry has no documentation-only placeholders: every entry is native, a
+fixed-argv binary adapter or a configured service. Binary integrations report
+`unavailable` until their executable is installed in the worker, and CyberChef
+reports `unavailable` until `CYBERCHEF_URL` is set. The registry, dashboard and
+admin console expose available, unavailable, planned and disabled counts, and
+the registry can be filtered by status. SudoDesk never fabricates scan results.
 
 ## Testing
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest      # 116 passed (Windows)
+cd backend && .venv/Scripts/python -m pytest      # 133 passed (Windows)
 cd frontend && npm test                           # 4 passed
 cd frontend && npm run build                      # typecheck + production build
 ```

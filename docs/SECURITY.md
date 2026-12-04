@@ -91,12 +91,16 @@ deployment verification.
    container/RBAC controls, not a VM boundary.
 2. **Unprivileged scans.** OS fingerprinting and raw-socket techniques that require
    root are unavailable; nmap uses connect/discovery modes.
-3. **Integrations requiring extra setup.** Nuclei and SearchSploit are implemented
-   as fixed-argv adapters but their binaries and (for Nuclei) a pinned template
-   bundle are not in the default worker image, so they report `unavailable` there.
-   ZAP, Metasploit, Autopsy, Volatility, John, Hashcat, OpenSSL wrappers and
-   CyberChef remain `planned` and cannot execute. Their absence is reported
-   honestly; SudoDesk never fabricates results.
+3. **Integrations requiring extra setup.** Every catalog entry now has an
+   executable adapter. OpenSSL is installed in the default worker image. Nuclei,
+   SearchSploit, ZAP (`zap-baseline.py`), Metasploit (`msfconsole`, search-only),
+   Volatility 3 (`vol`), John, Hashcat and Autopsy/Sleuth Kit (`fls`) report
+   `unavailable` until an administrator adds the executable (and, for Nuclei, a
+   pinned template bundle) to a custom worker image. CyberChef reports
+   `unavailable` until `CYBERCHEF_URL` points at a CyberChef-compatible `/bake`
+   service. Their absence is reported honestly; SudoDesk never fabricates results.
+   Metasploit is deliberately search-only, and John/Hashcat are bounded to the
+   uploaded hash file plus a bundled minimal wordlist with masked results.
 4. **Active native checks are scope-bound.** DNS audit, AXFR, TLS cipher probing,
    HTTP method/CORS checks, content discovery and form inspection connect only to
    targets permitted by the lab policy. Content discovery uses a fixed path list

@@ -13,15 +13,22 @@ process or on the host. The default worker image
 | Netcat (TCP Check) | none | native bounded TCP connect + optional banner |
 | ExifTool | `libimage-exiftool-perl` | fixed argv |
 | Binwalk | `binwalk` | fixed argv |
+| OpenSSL Inspector | `openssl` | fixed `x509` / `req` / `pkey` / `crl` argv |
 | File Analyzer / Hash | Python | native, entropy + hashing |
 
-WhatWeb, Nikto, Nuclei and SearchSploit are intentionally **not installed by
-default**. Their executors exist and use fixed argv arrays, but the registry marks
-them unavailable until an administrator adds the binary (and, for Nuclei, a
-pinned template bundle) to a custom worker image. Other integrations (OWASP ZAP,
-Metasploit, Autopsy, Volatility, John, Hashcat, CyberChef/OpenSSL wrappers) are
-reported by the registry as **planned**. They cannot be enabled through the UI
-until an executor and a sandboxed container profile exist.
+The following integrations are implemented as fixed-argv adapters but are
+intentionally **not installed by default**: WhatWeb, Nikto, Nuclei, SearchSploit,
+OWASP ZAP (`zap-baseline.py`), Metasploit (`msfconsole`, module search only),
+Volatility 3 (`vol`), John, Hashcat and Autopsy/Sleuth Kit (`fls`). The registry
+marks them `unavailable` until an administrator adds the executable (and, for
+Nuclei, a pinned template bundle) to a custom worker image. CyberChef is a service
+integration: set `CYBERCHEF_URL` to a CyberChef-compatible `/bake` endpoint, and
+the tool reports `unavailable` while it is unset.
+
+John and Hashcat accept only an uploaded hash file and the bundled minimal
+wordlist, cap the runtime and mask recovered values before storage. Volatility,
+Sleuth Kit and ZAP results are heuristics and must be corroborated. Metasploit is
+search-only and never loads modules or opens sessions.
 
 ## Terminal gateway
 

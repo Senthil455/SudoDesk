@@ -37,8 +37,9 @@ Use the global search (`Ctrl/Cmd+K`) to jump to tools and pages.
 ## Running a tool
 
 1. Open a category or **All Tools** and select a tool.
-2. Review the availability banner. If the tool is planned or missing its runtime,
-   it cannot be executed and the reason is shown.
+2. Review the availability banner. If the tool's binary is not installed in the
+   worker, or its service is not configured, it cannot be executed and the
+   reason is shown.
 3. Complete the typed form. Required fields are marked.
 4. For network tools, read the authorization notice and tick the confirmation.
    Optionally record a ticket/reference.
