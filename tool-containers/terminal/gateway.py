@@ -22,6 +22,7 @@ import hmac
 import json
 import os
 import pty
+import re
 import resource
 import signal
 import struct
@@ -42,6 +43,7 @@ WORKSPACE_ROOT = Path(os.environ.get("TERMINAL_WORKSPACE_ROOT", "/workspaces"))
 MEMORY_LIMIT_BYTES = int(os.environ.get("TERMINAL_MEMORY_LIMIT_BYTES", str(256 * 1024 * 1024)))
 CPU_SECONDS = int(os.environ.get("TERMINAL_CPU_SECONDS", "120"))
 PROCESS_LIMIT = int(os.environ.get("TERMINAL_PROCESS_LIMIT", "64"))
+SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 
 def verify_token(token: str, session_id: str) -> tuple[str, int] | None:
@@ -53,6 +55,8 @@ def verify_token(token: str, session_id: str) -> tuple[str, int] | None:
         return None
     token_session, user_id, expiry_raw, signature = parts
     if token_session != session_id or not user_id:
+        return None
+    if not SAFE_ID_RE.fullmatch(token_session) or not SAFE_ID_RE.fullmatch(user_id):
         return None
     try:
         expiry = int(expiry_raw)
@@ -136,7 +140,12 @@ async def _write_pty(fd: int, websocket, deadline: float) -> None:
             except json.JSONDecodeError:
                 control = None
             if isinstance(control, dict) and control.get("type") == "resize":
-                _set_window_size(fd, int(control.get("cols", 80)), int(control.get("rows", 24)))
+                try:
+                    cols = int(control.get("cols", 80))
+                    rows = int(control.get("rows", 24))
+                except (TypeError, ValueError):
+                    continue
+                _set_window_size(fd, cols, rows)
                 continue
         try:
             await asyncio.to_thread(os.write, fd, message.encode("utf-8"))
@@ -145,7 +154,12 @@ async def _write_pty(fd: int, websocket, deadline: float) -> None:
 
 
 async def handle(websocket, path: str | None = None) -> None:
-    request_path = path or getattr(getattr(websocket, "request", None), "path", "") or ""
+    request_path = (
+        path
+        or getattr(getattr(websocket, "request", None), "path", "")
+        or getattr(websocket, "path", "")
+        or ""
+    )
     parsed = urlsplit(request_path)
     components = [part for part in parsed.path.split("/") if part]
     if len(components) != 2 or components[0] != "ws":
@@ -167,14 +181,29 @@ async def handle(websocket, path: str | None = None) -> None:
         "\x1b[38;5;244mRestricted container · no host access · session is audited\x1b[0m\r\n\r\n"
     )
 
+    read_task = asyncio.create_task(_read_pty(fd, websocket))
+    write_task = asyncio.create_task(_write_pty(fd, websocket, float(expiry)))
     try:
-        await asyncio.gather(
-            _read_pty(fd, websocket),
-            _write_pty(fd, websocket, float(expiry)),
+        done, pending = await asyncio.wait(
+            {read_task, write_task}, return_when=asyncio.FIRST_COMPLETED
         )
-    except (ConnectionClosed, asyncio.CancelledError):
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+        for task in done:
+            try:
+                task.result()
+            except (ConnectionClosed, asyncio.CancelledError):
+                pass
+    except ConnectionClosed:
         pass
     finally:
+        # The shell must not outlive the WebSocket, even when one of the pump
+        # tasks returns first (idle timeout, absolute expiry or client close).
+        for task in (read_task, write_task):
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(read_task, write_task, return_exceptions=True)
         try:
             os.kill(pid, signal.SIGHUP)
         except ProcessLookupError:
