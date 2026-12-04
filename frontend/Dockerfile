@@ -1,16 +1,23 @@
+# Build context is the repository root (see docker-compose.yml) so the image can
+# use the workspace lockfile. Build: docker build -f frontend/Dockerfile .
 FROM node:22-alpine AS build
 
-WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm ci --no-audit --no-fund
+RUN corepack enable
 
-COPY . .
-RUN npm run build
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY frontend/package.json frontend/package.json
+COPY backend/package.json backend/package.json
+RUN pnpm install --frozen-lockfile --filter sudodesk-frontend...
+
+COPY frontend ./frontend
+RUN pnpm --filter sudodesk-frontend build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/frontend/dist /usr/share/nginx/html
 
 EXPOSE 8080
 

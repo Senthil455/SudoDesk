@@ -196,8 +196,8 @@ services:
   frontend:
     <<: *common-security
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: frontend/Dockerfile
     networks:
       - edge
     read_only: true
