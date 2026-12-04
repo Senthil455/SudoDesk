@@ -229,7 +229,7 @@ def build_hashcat_command(path: Path, mode: str, outfile: Path, runtime: int = 1
         "--outfile",
         str(outfile),
         "--outfile-format",
-        "2",
+        "1,2",
         str(path),
         str(WORDLIST_PATH),
     ]

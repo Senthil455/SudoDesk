@@ -110,7 +110,7 @@ def test_builders_use_fixed_argument_profiles(tmp_path: Path) -> None:
 
     hashcat_args = build_hashcat_command(sample, "sha256", tmp_path / "hashcat.out")
     assert hashcat_args[:6] == ["hashcat", "-m", "1400", "-a", "0", "--quiet"]
-    assert "--outfile-format" in hashcat_args
+    assert hashcat_args[hashcat_args.index("--outfile-format") + 1] == "1,2"
     assert str(sample) in hashcat_args
 
     fls_args = build_sleuthkit_command(sample, "deleted")
