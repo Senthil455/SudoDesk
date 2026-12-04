@@ -1,0 +1,14 @@
+{
+  "name": "sudodesk-backend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SudoDesk FastAPI backend, orchestrated by Turborepo.",
+  "scripts": {
+    "dev": "PY=$( [ -x .venv/bin/python ] && echo .venv/bin/python || echo python ); exec \"$PY\" -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+    "start": "PY=$( [ -x .venv/bin/python ] && echo .venv/bin/python || echo python ); exec \"$PY\" -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips '*'",
+    "test": "PY=$( [ -x .venv/bin/python ] && echo .venv/bin/python || echo python ); exec \"$PY\" -m pytest -q",
+    "migrate": "PY=$( [ -x .venv/bin/python ] && echo .venv/bin/python || echo python ); exec \"$PY\" -m alembic upgrade head",
+    "init": "PY=$( [ -x .venv/bin/python ] && echo .venv/bin/python || echo python ); exec \"$PY\" -m app.cli init",
+    "clean": "find . -name __pycache__ -type d -prune -exec rm -rf {} +"
+  }
+}

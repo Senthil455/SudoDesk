@@ -1,0 +1,25 @@
+{
+  "name": "sudodesk",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SudoDesk monorepo: FastAPI backend and React frontend.",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean",
+    "backend": "pnpm --filter sudodesk-backend",
+    "frontend": "pnpm --filter sudodesk-frontend",
+    "db:migrate": "pnpm --filter sudodesk-backend migrate",
+    "db:init": "pnpm --filter sudodesk-backend init"
+  },
+  "devDependencies": {
+    "turbo": "2.11.13"
+  }
+}
