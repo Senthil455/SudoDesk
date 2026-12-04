@@ -67,7 +67,7 @@ async def build_system_status(db: AsyncSession) -> SystemStatusOut:
     terminal = await terminal_health()
 
     tools = (await db.execute(select(Tool))).scalars().all()
-    counts = {"available": 0, "unavailable": 0, "planned": 0, "disabled": 0}
+    counts = {"available": 0, "unavailable": 0, "planned": 0, "disabled": 0, "total": len(tools)}
     for tool in tools:
         status, _, _ = compute_availability(tool, capabilities)
         counts[status] = counts.get(status, 0) + 1

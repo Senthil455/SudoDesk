@@ -16,6 +16,20 @@ def test_health_and_service_info(client: TestClient) -> None:
     assert root["tagline"] == "One Desk. Every Security Tool."
 
 
+def test_system_status_reports_tool_availability_breakdown(user_client: dict) -> None:
+    client: TestClient = user_client["client"]
+    response = client.get("/api/v1/dashboard/system-status")
+    assert response.status_code == 200
+    tools = response.json()["tools"]
+    for key in ("available", "unavailable", "planned", "disabled", "total"):
+        assert key in tools
+    assert tools["total"] >= 30
+    assert tools["total"] == sum(
+        tools[key] for key in ("available", "unavailable", "planned", "disabled")
+    )
+    assert tools["planned"] >= 1
+
+
 def test_security_headers_and_request_id(client: TestClient) -> None:
     response = client.get("/api/v1/auth/setup-status", headers={"X-Request-ID": "test-request-id"})
     assert response.status_code == 200
