@@ -10,16 +10,18 @@ process or on the host. The default worker image
 | Traceroute | `traceroute` | fixed argv |
 | WHOIS | none | native TCP client |
 | DNS Lookup | none (`dnspython`) | native resolver |
+| Netcat (TCP Check) | none | native bounded TCP connect + optional banner |
 | ExifTool | `libimage-exiftool-perl` | fixed argv |
 | Binwalk | `binwalk` | fixed argv |
 | File Analyzer / Hash | Python | native, entropy + hashing |
 
-WhatWeb and Nikto are intentionally **not installed by default**; the registry
-marks them unavailable until an administrator adds them to a custom worker
-image. Other integrations (OWASP ZAP, Nuclei, Metasploit, Autopsy, Volatility,
-John, Hashcat, CyberChef/OpenSSL wrappers) are reported by the registry as
-**planned** or **unavailable**. They cannot be enabled through the UI until an
-executor and a sandboxed container profile exist.
+WhatWeb, Nikto, Nuclei and SearchSploit are intentionally **not installed by
+default**. Their executors exist and use fixed argv arrays, but the registry marks
+them unavailable until an administrator adds the binary (and, for Nuclei, a
+pinned template bundle) to a custom worker image. Other integrations (OWASP ZAP,
+Metasploit, Autopsy, Volatility, John, Hashcat, CyberChef/OpenSSL wrappers) are
+reported by the registry as **planned**. They cannot be enabled through the UI
+until an executor and a sandboxed container profile exist.
 
 ## Terminal gateway
 

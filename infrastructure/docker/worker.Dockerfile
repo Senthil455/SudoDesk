@@ -10,8 +10,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # privileged OS fingerprinting is intentionally not available.
 #
 # Keep this list aligned with the registry's job-capable binary tools:
-# nmap, traceroute, exiftool and binwalk. Tools such as WhatWeb and Nikto are
+# nmap, traceroute, exiftool and binwalk. WhatWeb, Nikto, Nuclei and SearchSploit
+# have fixed-argv adapters but their binaries (and Nuclei's template bundle) are
 # deliberately not installed by default and are reported as unavailable.
+# Add them to a custom worker image only after reviewing their update process.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libpq5 tini ca-certificates \

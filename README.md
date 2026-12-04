@@ -19,10 +19,10 @@ server-side target policy, and every job, report and terminal action is recorded
 
 | Area | State |
 | --- | --- |
-| Backend API (FastAPI, 50 routes) | Working, 54 automated tests passing |
+| Backend API (FastAPI, 56 documented operations) | Working, 114 automated tests passing |
 | Frontend (React/Vite, 20+ pages) | Working, builds cleanly, 4 tests passing |
 | Authentication, RBAC, CSRF, rate limits | Working |
-| Tool registry and availability reporting | Working (30 tools, 13 executable in the current worker) |
+| Tool registry and availability reporting | Working (61 tools; 45 native, plus binary tools when installed in the worker) |
 | Job execution, logs, live WebSocket updates | Working |
 | Reports (PDF, JSON, CSV, HTML) | Working |
 | Browser terminal | Working via restricted emulator; optional isolated PTY gateway included |
@@ -33,7 +33,7 @@ server-side target policy, and every job, report and terminal action is recorded
 
 - **Real dashboard** — statistics, activity chart, system health and tool
   availability come from live backend endpoints.
-- **Tool registry** — 30 tools across 8 categories, each with a typed parameter
+- **Tool registry** — 61 tools across 8 categories, each with a typed parameter
   schema, availability status, documentation and per-tool workspace.
 - **Validated execution** — fixed argv arrays, allowlisted parameters, lab target
   policy, output limits, cancellation, timestamps and stored results.
@@ -97,7 +97,7 @@ sudodesk/
 │   ├── app/tools/          Tool registry and parameter validation
 │   ├── app/workers/        Celery app and tasks
 │   ├── alembic/            Database migrations
-│   └── tests/              54 backend tests
+│   └── tests/              114 backend tests
 ├── infrastructure/         Docker worker image + Nginx edge configuration
 ├── tool-containers/        Isolated terminal gateway image
 ├── docs/                   Architecture, API, installation, user guide, security
@@ -197,7 +197,7 @@ fabricates scan results.
 ## Testing
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest      # 54 passed (Windows)
+cd backend && .venv/Scripts/python -m pytest      # 114 passed (Windows)
 cd frontend && npm test                           # 4 passed
 cd frontend && npm run build                      # typecheck + production build
 ```

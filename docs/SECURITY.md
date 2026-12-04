@@ -91,21 +91,29 @@ deployment verification.
    container/RBAC controls, not a VM boundary.
 2. **Unprivileged scans.** OS fingerprinting and raw-socket techniques that require
    root are unavailable; nmap uses connect/discovery modes.
-3. **Unimplemented integrations.** ZAP, Nuclei, SearchSploit, Metasploit, Autopsy,
-   Volatility, John, Hashcat, OpenSSL wrappers and CyberChef are registered as
-   planned and cannot execute. Their absence is reported honestly.
-4. **Terminal audit granularity.** The local emulator logs commands. In gateway
+3. **Integrations requiring extra setup.** Nuclei and SearchSploit are implemented
+   as fixed-argv adapters but their binaries and (for Nuclei) a pinned template
+   bundle are not in the default worker image, so they report `unavailable` there.
+   ZAP, Metasploit, Autopsy, Volatility, John, Hashcat, OpenSSL wrappers and
+   CyberChef remain `planned` and cannot execute. Their absence is reported
+   honestly; SudoDesk never fabricates results.
+4. **Active native checks are scope-bound.** DNS audit, AXFR, TLS cipher probing,
+   HTTP method/CORS checks, content discovery and form inspection connect only to
+   targets permitted by the lab policy. Content discovery uses a fixed path list
+   and never downloads bodies; TLS probing intentionally disables certificate
+   verification to assess lab endpoints. None of these tools prove exploitability.
+5. **Terminal audit granularity.** The local emulator logs commands. In gateway
    mode the connection is audited, but raw PTY keystrokes are not parsed into
    per-command records.
-5. **No MFA.** Multi-factor authentication is not implemented.
-6. **No per-tool network egress allowlist.** The terminal network is internal, but
+6. **No MFA.** Multi-factor authentication is not implemented.
+7. **No per-tool network egress allowlist.** The terminal network is internal, but
    the worker must reach lab targets; restrict it at the host firewall/network
    level to your authorized ranges.
-7. **Rate limiting is in-memory** in the bundled deployment. Replace with a shared
+8. **Rate limiting is in-memory** in the bundled deployment. Replace with a shared
    Redis-backed limiter for multi-replica API deployments.
-8. **Reset delivery.** Without SMTP, reset tokens are exposed only in development
+9. **Reset delivery.** Without SMTP, reset tokens are exposed only in development
    mode; production must configure email or handle resets administratively.
-9. **No built-in TLS.** Use a TLS-terminating proxy/load balancer.
+10. **No built-in TLS.** Use a TLS-terminating proxy/load balancer.
 
 ## Reporting a vulnerability
 
