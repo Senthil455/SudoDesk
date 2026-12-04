@@ -16,14 +16,13 @@ SudoDesk supports two paths:
 | Redis | 7 (Compose profile) |
 | Docker | Engine/Desktop with Compose v2 |
 
-### Debian/Ubuntu worker dependencies
+### Runtime dependencies
 
-The worker image installs these itself, but for a custom deployment the
-job-capable binaries are: `nmap traceroute libimage-exiftool-perl binwalk file`.
-WhatWeb and Nikto are intentionally **not** installed by default; the registry
-reports them as unavailable until an administrator adds them to a custom worker
-image. Native tools (DNS, WHOIS, HTTP/TLS inspection, hashing and file analysis)
-need no extra binaries.
+There are **no tool packages to install**. Every catalog tool runs in-process
+using Python, `httpx` and `cryptography`, so nmap, exiftool, binwalk, ZAP, Nuclei,
+Metasploit, SearchSploit, Volatility, John, Hashcat and OpenSSL are not required
+on the API host or in the worker image. `libpq5` is the only extra system library
+the worker needs, and the base image already provides it.
 
 ## Environment configuration
 
@@ -144,15 +143,12 @@ Open **Admin → System** while signed in as an administrator and inspect
 *Worker capabilities*, or:
 
 ```bash
-docker compose exec worker nmap --version
-docker compose exec worker exiftool -ver
-docker compose exec worker openssl version
+docker compose exec worker python -c "from app.execution.native import EXECUTORS; print(len(EXECUTORS))"
 ```
 
-ZAP, Metasploit, Volatility 3, John, Hashcat, Autopsy/Sleuth Kit and the other
-optional adapters remain unavailable until their executables are added to a custom
-worker image. CyberChef additionally requires `CYBERCHEF_URL` in `.env`; see
-`tool-containers/README.md`.
+All 57 job executors are built in, so no binary checks are needed. The two
+advisory lookups (SearchSploit, Metasploit module search) download their public
+index once and cache it under `data/advisory-index/`.
 
 ### Create an administrator after startup
 
