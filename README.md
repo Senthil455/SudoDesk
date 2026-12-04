@@ -186,17 +186,22 @@ shared environments.
 ## Adding new tools
 
 1. Add a `ToolDefinition` to `backend/app/tools/registry.py` with typed parameters.
-2. Implement an executor using fixed argv arrays in `backend/app/execution/native/`.
-3. Add the binary/runtime to `infrastructure/docker/worker.Dockerfile`.
-4. Add tests for parameter rejection and target policy.
-5. Enable the tool through the admin console once it is genuinely available.
+2. Implement an executor in `backend/app/execution/native/` using the standard
+   library, `httpx` or `cryptography` — no operating-system package.
+3. Add tests for parameter rejection and target policy.
+4. Enable the tool through the admin console once it is genuinely available.
 
-The registry has no documentation-only placeholders: every entry is native, a
-fixed-argv binary adapter or a configured service. Binary integrations report
-`unavailable` until their executable is installed in the worker, and CyberChef
-reports `unavailable` until `CYBERCHEF_URL` is set. The registry, dashboard and
-admin console expose available, unavailable, planned and disabled counts, and
-the registry can be filtered by status. SudoDesk never fabricates scan results.
+Every one of the 61 catalog entries ships a **built-in engine**, so nothing
+depends on nmap, exiftool, ZAP, Volatility, hashcat or any other OS package being
+installed. Tools run identically on Linux, macOS and Windows (and inside the
+worker image) because the analysis is plain Python plus `httpx`/`cryptography`.
+Two advisory lookups (SearchSploit, Metasploit module search) read the official
+public indexes once and cache them locally. The registry, dashboard and admin
+console expose available, unavailable, planned and disabled counts, and the
+registry can be filtered by status. SudoDesk never fabricates scan results.
+
+Network access is still required for tools that inspect a target (DNS, HTTP, TLS,
+port scans) and for the first advisory-index download.
 
 ## Testing
 
@@ -219,8 +224,9 @@ external systems.
 | Login succeeds then redirects back | Cookies blocked, or frontend/API served on different origins without the proxy. Serve both through the same origin. |
 | `Missing or invalid CSRF token` | A client called a mutating endpoint without the token from `/api/v1/auth/me`. |
 | Health shows Redis unavailable | Redis is not running; set `EXECUTION_MODE=inline` for development or start Redis. |
-| Tool shows `unavailable` | Its binary/runtime is missing in the worker image. Check the admin system page. |
-| Nmap reports limited results | The worker runs unprivileged and cannot perform privileged OS fingerprinting. |
+| Tool shows `unavailable` | Only possible if the catalog row was disabled by an administrator; every tool ships a built-in engine. |
+| Traceroute shows no hops | Hop discovery needs Linux ICMP error-queue support; the tool still reports TCP reachability. |
+| Advisory lookup fails | The first SearchSploit/Metasploit search needs outbound HTTPS to fetch and cache the public index. |
 | Terminal is disabled | An administrator disabled it, or the session cap/expiry was reached. |
 | Docker build cannot connect | Ensure the Docker daemon is running; Compose config alone can be checked with `docker compose config`. |
 
