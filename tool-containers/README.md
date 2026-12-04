@@ -43,9 +43,9 @@ read-only with `cap_drop: ALL` and a tmpfs workspace.
 
 ## Adding a new tool safely
 
-1. Add a `ToolDefinition` to `backend/app/tools/registry.py` with an allowlisted
+1. Add a `ToolDefinition` to `apps/api/app/tools/registry.py` with an allowlisted
    parameter schema and an executor name.
-2. Implement the executor in `backend/app/execution/native/` using the standard
+2. Implement the executor in `apps/api/app/execution/native/` using the standard
    library, `httpx` or `cryptography` — never shell out to an OS package.
 3. Register it in `app/execution/native/__init__.py`.
 4. Add a backend test covering rejected parameters and the target policy.

@@ -63,7 +63,7 @@ Never commit `.env`. It is ignored by git.
 ### 1. Backend
 
 ```bash
-cd backend
+cd apps/api
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -88,8 +88,8 @@ curl http://127.0.0.1:8000/health
 
 ### 2. Workspace dependencies and both servers
 
-The repository is a pnpm workspace with a Turborepo task graph. `frontend/` and
-`backend/` are workspace packages; the backend package only wraps the Python
+The repository is a pnpm workspace with a Turborepo task graph. `apps/web/` and
+`apps/api/` are workspace packages; the backend package only wraps the Python
 commands so `turbo` can run both services together.
 
 ```bash
@@ -104,14 +104,14 @@ Open `http://localhost:5173`. Vite proxies `/api` and `/health` to
 `127.0.0.1:8000` (override with `VITE_PROXY_TARGET`).
 
 Turborepo commands: `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm clean`, and
-`pnpm --filter <sudodesk-backend|sudodesk-frontend> <script>` for a single package.
+`pnpm --filter <@sudodesk/api|@sudodesk/web> <script>` for a single package.
 
 ### 3. Register or create an administrator
 
 With `ALLOW_REGISTRATION=true`, use `/register`. To promote/create an admin:
 
 ```bash
-cd backend
+cd apps/api
 python -m app.cli create-admin --email admin@example.com --name "Administrator"
 ```
 

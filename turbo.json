@@ -24,7 +24,6 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "outputs": ["coverage/**"],
       "passThroughEnv": ["DATABASE_URL", "EXECUTION_MODE", "ENVIRONMENT"]
     },
     "typecheck": {

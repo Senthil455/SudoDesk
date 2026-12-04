@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT/backend"
+cd "$ROOT/apps/api"
 
 if [[ $# -lt 1 ]]; then
   echo "Usage: $0 <email> [full name]" >&2
@@ -14,9 +14,9 @@ fi
 EMAIL="$1"
 NAME="${2:-SudoDesk Administrator}"
 
-PYTHON="$ROOT/backend/.venv/Scripts/python.exe"
+PYTHON="$ROOT/apps/api/.venv/Scripts/python.exe"
 if [[ ! -x "$PYTHON" ]]; then
-  PYTHON="$ROOT/backend/.venv/bin/python"
+  PYTHON="$ROOT/apps/api/.venv/bin/python"
 fi
 if [[ ! -x "$PYTHON" ]]; then
   PYTHON="$(command -v python3 || command -v python)"

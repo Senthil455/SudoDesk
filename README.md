@@ -70,8 +70,8 @@ PostgreSQL, Redis, Celery, WebSockets.
 gateway images.
 **Testing:** Pytest/HTTPX (backend), Vitest/Testing Library (frontend).
 
-Dependencies are pinned in `backend/requirements.txt` and
-`frontend/package.json`.
+Dependencies are pinned in `apps/api/requirements.txt` and
+`apps/web/package.json`.
 
 ## Architecture
 
@@ -92,18 +92,25 @@ Detailed data flow and trust boundaries: [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 
 ```text
 sudodesk/
-├── frontend/               React SPA, UI system, tests, nginx image
-├── backend/                FastAPI app, models, services, execution, tests
-│   ├── app/api/v1/         Auth, tools, jobs, reports, crypto, files, terminal, admin
-│   ├── app/execution/      Native executors and fixed-argv command builders
-│   ├── app/tools/          Tool registry and parameter validation
-│   ├── app/workers/        Celery app and tasks
-│   ├── alembic/            Database migrations
-│   └── tests/              133 backend tests
-├── infrastructure/         Docker worker image + Nginx edge configuration
-├── tool-containers/        Isolated terminal gateway image
-├── docs/                   Architecture, API, installation, user guide, security
-├── scripts/                Local development helpers
+├── apps/
+│   ├── web/                  React SPA, UI system, tests, nginx image
+│   └── api/                  FastAPI app, models, services, execution, tests
+│       ├── app/api/v1/       Auth, tools, jobs, reports, crypto, files, terminal, admin
+│       ├── app/execution/    Native executors and fixed-argv command builders
+│       ├── app/tools/        Tool registry and parameter validation
+│       ├── app/workers/      Celery app and tasks
+│       ├── alembic/          Database migrations
+│       └── tests/            Python test suite
+├── packages/
+│   └── typescript-config/    Shared tsconfig bases consumed by apps/web
+├── infrastructure/           Docker worker image + Nginx edge configuration
+├── tool-containers/          Isolated terminal gateway image
+├── docs/                     Architecture, API, installation, user guide, security
+├── scripts/                  Local development helpers
+├── .github/workflows/        CI: pnpm install, typecheck, build, tests
+├── package.json              Workspace scripts (pnpm + Turborepo)
+├── pnpm-workspace.yaml
+├── turbo.json
 ├── docker-compose.yml
 ├── .env.example
 └── SECURITY.md
@@ -123,14 +130,14 @@ production-like stack.
 ## Quick start (development)
 
 The repository is a **pnpm workspace orchestrated by Turborepo**. The Python API
-lives in `backend/` and the React app in `frontend/`; both are workspace packages.
+lives in `apps/api/` and the React app in `apps/web/`; both are workspace packages.
 
 ```bash
 corepack enable                      # provides pnpm (pinned in package.json)
 pnpm install                         # installs workspace dependencies
 
 # 1. Python environment (one-time)
-cd backend
+cd apps/api
 python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
@@ -146,9 +153,9 @@ pnpm dev                             # API :8000 and UI :5173
 
 Useful workspace commands: `pnpm build` (frontend typecheck + production build),
 `pnpm test` (backend pytest + frontend Vitest), `pnpm clean`, and
-`pnpm --filter sudodesk-backend <script>` to target one package.
+`pnpm --filter @sudodesk/api <script>` to target one package.
 
-Environment defaults use SQLite at `backend/data/sudodesk.db` and inline
+Environment defaults use SQLite at `apps/api/data/sudodesk.db` and inline
 execution, so Redis and PostgreSQL are optional for this path. See
 [docs/INSTALLATION.md](docs/INSTALLATION.md) for environment variables and admin
 creation.
@@ -171,13 +178,13 @@ is in [docs/INSTALLATION.md](docs/INSTALLATION.md).
 ## Database migrations
 
 ```bash
-cd backend
+cd apps/api
 alembic upgrade head                 # apply
 alembic revision --autogenerate -m "change"
 alembic downgrade -1
 ```
 
-Production containers run `alembic upgrade head` from `backend/entrypoint.sh`
+Production containers run `alembic upgrade head` from `apps/api/entrypoint.sh`
 before serving traffic. Automatic table creation is refused in production.
 
 ## Creating the first administrator
@@ -186,7 +193,7 @@ Either set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (strong passwo
 before the first `python -m app.cli init`, or run:
 
 ```bash
-cd backend
+cd apps/api
 python -m app.cli create-admin --email admin@example.com --name "Administrator"
 ```
 
@@ -195,8 +202,8 @@ shared environments.
 
 ## Adding new tools
 
-1. Add a `ToolDefinition` to `backend/app/tools/registry.py` with typed parameters.
-2. Implement an executor in `backend/app/execution/native/` using the standard
+1. Add a `ToolDefinition` to `apps/api/app/tools/registry.py` with typed parameters.
+2. Implement an executor in `apps/api/app/execution/native/` using the standard
    library, `httpx` or `cryptography` — no operating-system package.
 3. Add tests for parameter rejection and target policy.
 4. Enable the tool through the admin console once it is genuinely available.
@@ -218,8 +225,8 @@ port scans) and for the first advisory-index download.
 ```bash
 pnpm test                            # backend pytest + frontend Vitest via turbo
 pnpm build                           # frontend typecheck + production build
-pnpm --filter sudodesk-backend test  # backend only
-pnpm --filter sudodesk-frontend test # frontend only
+pnpm --filter @sudodesk/api test  # backend only
+pnpm --filter @sudodesk/web test # frontend only
 ```
 
 Backend tests cover authentication, authorization, validation, target policy,
@@ -232,7 +239,7 @@ external systems.
 | Symptom | Cause / action |
 | --- | --- |
 | `Unable to reach the SudoDesk API` | Backend not running, or the Vite proxy target is wrong. Start uvicorn on `:8000`. |
-| Login succeeds then redirects back | Cookies blocked, or frontend/API served on different origins without the proxy. Serve both through the same origin. |
+| Login succeeds then redirects back | Cookies blocked, or the UI and API served on different origins without the proxy. Serve both through the same origin. |
 | `Missing or invalid CSRF token` | A client called a mutating endpoint without the token from `/api/v1/auth/me`. |
 | Health shows Redis unavailable | Redis is not running; set `EXECUTION_MODE=inline` for development or start Redis. |
 | Tool shows `unavailable` | Only possible if the catalog row was disabled by an administrator; every tool ships a built-in engine. |
