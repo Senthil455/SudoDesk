@@ -240,3 +240,208 @@ async def binwalk_scan(ctx: ExecutionContext) -> ToolResult:
         raise ToolExecutionError("The uploaded file is no longer available")
     await ctx.run_command(build_binwalk_command(path), timeout=120)
     return ToolResult(summary={"file": path.name, "engine": "Binwalk", "extraction": "disabled"})
+
+
+# ------------------------------------------------------------------ secrets
+
+SECRET_PATTERNS: list[tuple[str, str, re.Pattern[bytes]]] = [
+    ("Private key block", "critical", re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")),
+    ("AWS access key ID", "high", re.compile(rb"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("GitHub token", "high", re.compile(rb"\bgh[pousr]_[A-Za-z0-9]{36}\b")),
+    ("Slack token", "high", re.compile(rb"\bxox[baprs]-[A-Za-z0-9-]{10,80}\b")),
+    ("Google API key", "high", re.compile(rb"\bAIza[0-9A-Za-z_-]{35}\b")),
+    ("Stripe live secret key", "critical", re.compile(rb"\bsk_live_[0-9A-Za-z]{16,}\b")),
+    ("JSON Web Token", "medium", re.compile(rb"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}\b")),
+    ("URL with embedded credentials", "high", re.compile(rb"://[A-Za-z0-9._-]{1,64}:[^\s/@]{1,64}@")),
+    (
+        "Generic secret assignment",
+        "medium",
+        re.compile(
+            rb"(?i)\b(?:api[_-]?key|secret|token|password|passwd|access[_-]?key)\b\s*[:=]\s*['\"]([^'\"\s]{8,100})['\"]"
+        ),
+    ),
+    ("Basic/Bearer credential", "medium", re.compile(rb"(?i)\b(?:authorization\s*:\s*)?(?:basic|bearer)\s+[A-Za-z0-9._~+/-]{16,}")),
+]
+
+SECRET_SCAN_LIMIT = 20 * 1024 * 1024
+MAX_SECRET_MATCHES = 200
+
+
+def mask_secret(value: str) -> str:
+    cleaned = value.strip()
+    if len(cleaned) <= 6:
+        return cleaned[0] + "***" if cleaned else "***"
+    visible = 4 if cleaned.startswith(("AKIA", "ASIA", "ghp_", "gho_", "xox", "AIza", "sk_live")) else 3
+    return f"{cleaned[:visible]}…{cleaned[-2:]} ({len(cleaned)} chars)"
+
+
+def scan_secrets(text: str) -> list[dict]:
+    matches: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        encoded_line = line.encode("utf-8", errors="replace")
+        for name, severity, pattern in SECRET_PATTERNS:
+            for match in pattern.finditer(encoded_line):
+                raw = match.group(1) if match.lastindex else match.group(0)
+                masked = mask_secret(raw.decode("utf-8", errors="replace"))
+                key = (name, masked)
+                if key in seen:
+                    continue
+                seen.add(key)
+                matches.append(
+                    {
+                        "pattern": name,
+                        "severity": severity,
+                        "line": line_number,
+                        "preview": masked,
+                        "column": match.start() + 1,
+                    }
+                )
+                if len(matches) >= MAX_SECRET_MATCHES:
+                    return matches
+    return matches
+
+
+async def secret_scan(ctx: ExecutionContext) -> ToolResult:
+    path = ctx.file_path
+    if not path or not path.exists():
+        raise ToolExecutionError("The uploaded file is no longer available")
+    size = path.stat().st_size
+    if size > SECRET_SCAN_LIMIT:
+        raise ToolExecutionError("The sample exceeds the 20 MB secret-scan limit")
+    data = path.read_bytes()
+    text = data.decode("utf-8", errors="replace")
+    matches = scan_secrets(text)
+
+    findings: list[dict] = []
+    by_pattern: dict[str, list[dict]] = {}
+    for match in matches:
+        by_pattern.setdefault(match["pattern"], []).append(match)
+    for pattern, items in by_pattern.items():
+        worst = "critical" if any(item["severity"] == "critical" for item in items) else (
+            "high" if any(item["severity"] == "high" for item in items) else "medium"
+        )
+        findings.append(
+            finding(
+                f"{pattern} detected ({len(items)} match{'es' if len(items) != 1 else ''})",
+                worst,
+                "Potential credential material was found in the uploaded file. "
+                "Values are masked in this report but should be treated as compromised.",
+                "Revoke and rotate the exposed credential, remove it from history and use a secret manager.",
+                evidence=f"line {items[0]['line']}: {items[0]['preview']}",
+            )
+        )
+    lines = [
+        "Secret scan (values masked)",
+        f"SHA-256: {hashlib.sha256(data).hexdigest()}",
+        f"Size: {size} bytes",
+        f"Potential secrets: {len(matches)}",
+        "",
+    ]
+    for match in matches[:100]:
+        lines.append(f"  line {match['line']:<6} {match['severity']:<8} {match['pattern']}: {match['preview']}")
+    if not matches:
+        lines.append("  No high-confidence secret patterns matched.")
+    lines += [
+        "",
+        "Pattern matching cannot prove that a value is live. Never paste real secrets into shared tools",
+        "and rotate anything that may have been exposed.",
+    ]
+    ctx.output.add("\n".join(lines) + "\n")
+    return ToolResult(
+        summary={
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "size_bytes": size,
+            "match_count": len(matches),
+            "matches": matches,
+        },
+        findings=findings,
+        metadata={"values_masked": True},
+    )
+
+
+# ------------------------------------------------------------------ strings
+
+STRING_COMMAND_MARKERS = (
+    "powershell", "cmd.exe", "/bin/sh", "/bin/bash", "wget ", "curl ", "chmod +x",
+    "nc -e", "bash -i", "osascript", "rundll32", "regsvr32", "mshta",
+)
+
+
+async def strings_extractor(ctx: ExecutionContext) -> ToolResult:
+    path = ctx.file_path
+    if not path or not path.exists():
+        raise ToolExecutionError("The uploaded file is no longer available")
+    if path.stat().st_size > 50 * 1024 * 1024:
+        raise ToolExecutionError("The sample exceeds the 50 MB string-extraction limit")
+    data = path.read_bytes()
+    minimum = int(ctx.params.get("min_length", 6))
+    encoding = str(ctx.params.get("encoding", "ascii"))
+    max_results = int(ctx.params.get("max_results", 500))
+    minimum = max(4, min(minimum, 32))
+    max_results = max(10, min(max_results, 2000))
+
+    found: list[dict] = []
+    if encoding in {"ascii", "both"}:
+        for match in re.finditer(rb"[\x20-\x7e]{" + str(minimum).encode() + rb",}", data):
+            value = match.group().decode("ascii", errors="ignore")
+            found.append({"offset": match.start(), "encoding": "ascii", "value": value[:200]})
+            if len(found) >= max_results * 4:
+                break
+    if encoding in {"utf-16le", "both"}:
+        for match in re.finditer(rb"(?:[\x20-\x7e]\x00){" + str(minimum).encode() + rb",}", data):
+            value = match.group().decode("utf-16le", errors="ignore")
+            found.append({"offset": match.start(), "encoding": "utf-16le", "value": value[:200]})
+            if len(found) >= max_results * 8:
+                break
+
+    found.sort(key=lambda item: item["offset"])
+    sample = found[:max_results]
+    urls = [item["value"] for item in found if "http://" in item["value"] or "https://" in item["value"]][:20]
+    commands = [
+        item["value"]
+        for item in found
+        if any(marker in item["value"].lower() for marker in STRING_COMMAND_MARKERS)
+    ][:20]
+    findings: list[dict] = []
+    if commands:
+        findings.append(
+            finding(
+                "Command-like strings present",
+                "medium",
+                f"{len(commands)} extracted string(s) reference shells or download utilities.",
+                "Review the sample in an isolated environment; these strings often indicate scripts or droppers.",
+                evidence=commands[0][:200],
+            )
+        )
+    if urls:
+        findings.append(
+            finding(
+                "URLs embedded in the sample",
+                "info",
+                f"{len(urls)} URL string(s) were extracted.",
+                "Defang and enrich the URLs before sharing them or blocking them.",
+                evidence=urls[0][:200],
+            )
+        )
+    lines = [
+        f"String extraction (min length {minimum}, encoding {encoding})",
+        f"Strings found: {len(found)} (showing {len(sample)})",
+        "",
+    ]
+    lines += [f"0x{item['offset']:08x} [{item['encoding']}] {item['value']}" for item in sample]
+    if not sample:
+        lines.append("(no printable strings matched the selected settings)")
+    ctx.output.add("\n".join(lines) + "\n")
+    return ToolResult(
+        summary={
+            "min_length": minimum,
+            "encoding": encoding,
+            "total_matches": len(found),
+            "returned": len(sample),
+            "urls": urls,
+            "command_like": commands,
+            "strings": sample,
+        },
+        findings=findings,
+    )
