@@ -17,6 +17,7 @@ import type {
   TerminalSession,
   Tool,
   ToolCategory,
+  ToolStatus,
   UploadedFile,
 } from "@/types";
 
@@ -62,10 +63,13 @@ export function useSystemStatus() {
   });
 }
 
-export function useTools(params: { category?: string; search?: string; available?: boolean } = {}) {
+export function useTools(
+  params: { category?: string; search?: string; status?: ToolStatus; available?: boolean } = {},
+) {
   const query = new URLSearchParams();
   if (params.category) query.set("category", params.category);
   if (params.search) query.set("search", params.search);
+  if (params.status) query.set("status", params.status);
   if (params.available) query.set("available", "true");
   const suffix = query.toString();
   return useQuery({

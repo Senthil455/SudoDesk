@@ -63,7 +63,13 @@ export default function CategoryPage() {
           <div className="flex items-center gap-2">
             <Badge variant="secondary">{data.length} registered</Badge>
             <Badge variant="success">{data.filter((tool) => tool.status === "available").length} available</Badge>
+            <Badge variant="danger">{data.filter((tool) => tool.status === "unavailable").length} unavailable</Badge>
             <Badge variant="warning">{data.filter((tool) => tool.status === "planned").length} planned</Badge>
+            {data.some((tool) => tool.status === "disabled") ? (
+              <Badge variant="secondary">
+                {data.filter((tool) => tool.status === "disabled").length} disabled
+              </Badge>
+            ) : null}
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {data.map((tool) => (

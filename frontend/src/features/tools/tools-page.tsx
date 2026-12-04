@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Boxes, LayoutGrid, List, Search, SlidersHorizontal, Star } from "lucide-react";
+import { Boxes, LayoutGrid, List, Search, Star } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ToolCard } from "@/components/tool-card";
 import { ToolIcon } from "@/components/tool-icon";
@@ -12,25 +12,43 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { useCategories, useTools } from "@/lib/queries";
 import { useDebounced } from "@/hooks/use-debounced";
 import { cn } from "@/lib/utils";
+import type { ToolStatus } from "@/types";
 
 export default function ToolsPage() {
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<"grid" | "list">("grid");
   const [search, setSearch] = useState(params.get("search") ?? "");
   const [category, setCategory] = useState(params.get("category") ?? "");
-  const [availableOnly, setAvailableOnly] = useState(false);
+  const [status, setStatus] = useState<ToolStatus | "">(
+    (params.get("status") as ToolStatus | null) ?? "",
+  );
   const debounced = useDebounced(search, 250);
   const { data: categories } = useCategories();
   const { data: tools, isLoading, isError, error, refetch } = useTools({
     search: debounced || undefined,
     category: category || undefined,
-    available: availableOnly,
   });
 
   const sorted = useMemo(() => {
     const order = { available: 0, unavailable: 1, planned: 2, disabled: 3 } as Record<string, number>;
     return [...(tools ?? [])].sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || a.name.localeCompare(b.name));
   }, [tools]);
+
+  const counts = useMemo(() => {
+    const totals: Record<ToolStatus, number> = {
+      available: 0,
+      unavailable: 0,
+      planned: 0,
+      disabled: 0,
+    };
+    for (const tool of sorted) totals[tool.status] += 1;
+    return totals;
+  }, [sorted]);
+
+  const filtered = useMemo(
+    () => (status ? sorted.filter((tool) => tool.status === status) : sorted),
+    [sorted, status],
+  );
 
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -44,7 +62,7 @@ export default function ToolsPage() {
       <PageHeader
         eyebrow="Registry"
         title="All tools"
-        description="Every tool is registered by the backend with its real availability. Unavailable integrations are labelled honestly."
+        description="Every tool is registered by the backend with its real availability. Planned integrations and tools missing worker binaries are labelled honestly."
         actions={
           <div className="flex rounded-md border border-border/70 p-0.5">
             <Button variant={view === "grid" ? "secondary" : "ghost"} size="icon-sm" onClick={() => setView("grid")} aria-label="Grid view">
@@ -88,14 +106,21 @@ export default function ToolsPage() {
               </option>
             ))}
           </Select>
-          <Button
-            variant={availableOnly ? "default" : "outline"}
-            size="sm"
-            onClick={() => setAvailableOnly((value) => !value)}
-            aria-pressed={availableOnly}
+          <Select
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as ToolStatus | "");
+              updateParam("status", event.target.value);
+            }}
+            aria-label="Filter by availability"
+            className="w-[185px]"
           >
-            <SlidersHorizontal className="size-3.5" /> Available
-          </Button>
+            <option value="">All statuses</option>
+            <option value="available">Available ({counts.available})</option>
+            <option value="unavailable">Unavailable ({counts.unavailable})</option>
+            <option value="planned">Planned ({counts.planned})</option>
+            <option value="disabled">Disabled ({counts.disabled})</option>
+          </Select>
         </div>
       </div>
 
@@ -131,9 +156,15 @@ export default function ToolsPage() {
             {item.name}
           </button>
         ))}
-        <Badge variant="outline" className="ml-auto">
-          {sorted.length} tool{sorted.length === 1 ? "" : "s"}
-        </Badge>
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <Badge variant="success">{counts.available} available</Badge>
+          <Badge variant="danger">{counts.unavailable} unavailable</Badge>
+          <Badge variant="warning">{counts.planned} planned</Badge>
+          {counts.disabled ? <Badge variant="secondary">{counts.disabled} disabled</Badge> : null}
+          <Badge variant="outline">
+            {filtered.length} shown
+          </Badge>
+        </div>
       </div>
 
       {isError ? (
@@ -148,11 +179,11 @@ export default function ToolsPage() {
             <Skeleton key={index} className="h-[218px] w-full" />
           ))}
         </div>
-      ) : sorted.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Boxes}
           title="No tools match these filters"
-          description="Clear the search or category filters to see the full registry."
+          description="Clear the search, category or availability filter to see the full registry."
           action={
             <Button
               variant="outline"
@@ -160,7 +191,7 @@ export default function ToolsPage() {
               onClick={() => {
                 setSearch("");
                 setCategory("");
-                setAvailableOnly(false);
+                setStatus("");
                 setParams({}, { replace: true });
               }}
             >
@@ -170,7 +201,7 @@ export default function ToolsPage() {
         />
       ) : view === "grid" ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {sorted.map((tool) => (
+          {filtered.map((tool) => (
             <ToolCard key={tool.id} tool={tool} />
           ))}
         </div>
@@ -188,7 +219,7 @@ export default function ToolsPage() {
               </TR>
             </THead>
             <TBody>
-              {sorted.map((tool) => (
+              {filtered.map((tool) => (
                 <TR key={tool.id}>
                   <TD>
                     <div className="flex items-center gap-2.5">

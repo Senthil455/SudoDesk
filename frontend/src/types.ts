@@ -60,6 +60,8 @@ export interface ToolProfile {
   risk: string;
 }
 
+export type ToolStatus = "available" | "unavailable" | "disabled" | "planned";
+
 export interface Tool {
   id: string;
   name: string;
@@ -72,7 +74,7 @@ export interface Tool {
   enabled: boolean;
   available: boolean;
   availability_reason: string;
-  status: "available" | "unavailable" | "disabled" | "planned";
+  status: ToolStatus;
   favorite: boolean;
   requires_authorization: boolean;
   requires_file: boolean;
