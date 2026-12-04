@@ -137,7 +137,17 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between">
               <CardTitle>System status</CardTitle>
               {system ? (
-                <Badge variant={system.status === "ok" ? "success" : "warning"}>{system.status}</Badge>
+                <Badge
+                  variant={
+                    system.status === "healthy"
+                      ? "success"
+                      : system.status === "degraded"
+                        ? "warning"
+                        : "danger"
+                  }
+                >
+                  {system.status}
+                </Badge>
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -159,11 +169,21 @@ export default function DashboardPage() {
               ))
             )}
             {system ? (
-              <div className="mt-3 flex items-center justify-between rounded-md border border-border/60 bg-surface/40 px-3 py-2 text-[11px] text-muted-foreground">
-                <span>Tool availability</span>
-                <span className="font-mono text-foreground">
-                  {system.tools.available ?? 0}/{system.tools.total ?? 0}
-                </span>
+              <div className="mt-3 rounded-md border border-border/60 bg-surface/40 px-3 py-2 text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between">
+                  <span>Tool availability</span>
+                  <span className="font-mono text-foreground">
+                    {system.tools.available ?? 0}/{system.tools.total ?? 0}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <Badge variant="success">{system.tools.available ?? 0} available</Badge>
+                  <Badge variant="danger">{system.tools.unavailable ?? 0} unavailable</Badge>
+                  <Badge variant="warning">{system.tools.planned ?? 0} planned</Badge>
+                  {(system.tools.disabled ?? 0) > 0 ? (
+                    <Badge variant="secondary">{system.tools.disabled} disabled</Badge>
+                  ) : null}
+                </div>
               </div>
             ) : null}
           </CardContent>
