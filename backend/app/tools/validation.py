@@ -210,9 +210,20 @@ def normalize_params(tool: ToolDefinition, raw: Any) -> dict[str, Any]:
         if not _CVE_RE.match(cve):
             _fail("CVE ID must look like CVE-2021-44228")
         cleaned["cve_id"] = cve.upper()
-    if tool.id in {"exiftool", "binwalk", "file-analyzer", "file-hash"}:
-        if not cleaned.get("file_id"):
-            _fail("An uploaded file is required")
+    if tool.id == "csr-inspect":
+        pem = str(cleaned.get("pem", ""))
+        if (
+            "-----BEGIN CERTIFICATE REQUEST-----" not in pem
+            and "-----BEGIN NEW CERTIFICATE REQUEST-----" not in pem
+        ):
+            _fail("CSR: provide a PEM-encoded certificate signing request")
+    if tool.id == "epss-lookup":
+        cve = str(cleaned.get("cve_id", ""))
+        if not _CVE_RE.match(cve):
+            _fail("CVE ID must look like CVE-2021-44228")
+        cleaned["cve_id"] = cve.upper()
+    if tool.requires_file and not cleaned.get("file_id"):
+        _fail("An uploaded file is required")
     return cleaned
 
 

@@ -17,9 +17,9 @@ def test_registry_contains_real_categories_and_honest_availability(user_client: 
     assert by_id["ip-info"]["available"] is True
     assert by_id["ip-info"]["status"] == "available"
     assert by_id["ip-info"]["supports_jobs"] is True
-    assert by_id["netcat"]["available"] is False
-    assert by_id["netcat"]["status"] == "planned"
-    assert by_id["netcat"]["supports_jobs"] is False
+    assert by_id["netcat"]["available"] is True
+    assert by_id["netcat"]["status"] == "available"
+    assert by_id["netcat"]["supports_jobs"] is True
     assert by_id["metasploit"]["available"] is False
     assert by_id["nmap"]["requires_authorization"] is True
     assert by_id["nmap"]["available"] == (by_id["nmap"]["status"] == "available")
@@ -38,7 +38,8 @@ def test_tools_can_be_filtered_by_availability_status(user_client: dict) -> None
     planned_rows = planned.json()
     assert planned_rows
     assert {row["status"] for row in planned_rows} == {"planned"}
-    assert "netcat" in {row["id"] for row in planned_rows}
+    assert "metasploit" in {row["id"] for row in planned_rows}
+    assert "netcat" not in {row["id"] for row in planned_rows}
 
     available = client.get("/api/v1/tools", params={"status": "available"})
     assert available.status_code == 200
