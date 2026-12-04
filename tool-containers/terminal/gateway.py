@@ -71,10 +71,46 @@ def verify_token(token: str, session_id: str) -> tuple[str, int] | None:
     return user_id, expiry
 
 
+def _tasks_owned_by_current_uid() -> int:
+    """Count processes/threads owned by this UID via /proc.
+
+    Linux enforces RLIMIT_NPROC per *task*, not per process, so thread-heavy
+    processes must be included or the limit is computed too low.
+    """
+    uid = os.getuid()
+    count = 0
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return 0
+    for entry in entries:
+        if not entry.isdigit():
+            continue
+        try:
+            if os.stat(f"/proc/{entry}").st_uid != uid:
+                continue
+            try:
+                count += len(os.listdir(f"/proc/{entry}/task"))
+            except OSError:
+                count += 1
+        except OSError:
+            continue
+    return count
+
+
 def _limit_child_resources() -> None:
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS))
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT_BYTES, MEMORY_LIMIT_BYTES))
-    resource.setrlimit(resource.RLIMIT_NPROC, (PROCESS_LIMIT, PROCESS_LIMIT))
+    # RLIMIT_NPROC counts every process owned by the UID, not just this shell.
+    # A fixed 64 would make fork() fail immediately whenever the UID already
+    # owns more processes (for example when running outside a dedicated
+    # container). Allow the configured headroom above the current count instead.
+    current = _tasks_owned_by_current_uid()
+    target = current + PROCESS_LIMIT
+    _, hard = resource.getrlimit(resource.RLIMIT_NPROC)
+    if hard != resource.RLIM_INFINITY:
+        target = min(target, int(hard))
+    resource.setrlimit(resource.RLIMIT_NPROC, (target, target))
     resource.setrlimit(resource.RLIMIT_NOFILE, (256, 256))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
