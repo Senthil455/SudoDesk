@@ -8,7 +8,6 @@ from collections import Counter
 from pathlib import Path
 
 from app.execution.context import ExecutionContext, ToolExecutionError, ToolResult, finding
-from app.execution.native.commands import build_binwalk_command, build_exiftool_command
 
 SIGNATURES: list[tuple[bytes, str, set[str]]] = [
     (b"\x7fELF", "ELF executable", {".elf", ".so", ".bin", ""}),
@@ -188,58 +187,6 @@ async def file_analyzer(ctx: ExecutionContext) -> ToolResult:
     }
     return ToolResult(summary=summary, findings=findings)
 
-
-async def exiftool_scan(ctx: ExecutionContext) -> ToolResult:
-    path = ctx.file_path
-    if not path or not path.exists():
-        raise ToolExecutionError("The uploaded file is no longer available")
-    output = await ctx.run_command(build_exiftool_command(path), timeout=60)
-    # ExifTool is invoked with -j; parse its JSON stdout (not SudoDesk log lines).
-    start = output.find("[")
-    end = output.rfind("]")
-    metadata: dict[str, str] = {}
-    if start >= 0 and end > start:
-        try:
-            records = json.loads(output[start : end + 1])
-            if isinstance(records, list) and records:
-                raw = records[0]
-                for key, value in list(raw.items())[:120]:
-                    if key in {"SourceFile", "Directory", "FileName"}:
-                        continue
-                    metadata[str(key)[:100]] = str(value)[:500]
-        except (ValueError, TypeError):
-            metadata = {}
-    summary = {"metadata_fields": len(metadata), "metadata": metadata}
-    findings = []
-    gps_keys = [k for k in metadata if k.lower().startswith("gps") or "location" in k.lower()]
-    if gps_keys:
-        findings.append(
-            finding(
-                "Embedded geolocation metadata",
-                "low",
-                "The file contains GPS or location fields that may expose where it was created.",
-                "Strip metadata before publishing files if location privacy matters.",
-            )
-        )
-    private_keys = [k for k in metadata if "author" in k.lower() or "creator" in k.lower() or "owner" in k.lower()]
-    if private_keys:
-        findings.append(
-            finding(
-                "Author or owner metadata present",
-                "info",
-                "Document metadata identifies an author or owner: " + ", ".join(private_keys[:5]),
-                "Review metadata before distributing files outside your organization.",
-            )
-        )
-    return ToolResult(summary=summary, findings=findings)
-
-
-async def binwalk_scan(ctx: ExecutionContext) -> ToolResult:
-    path = ctx.file_path
-    if not path or not path.exists():
-        raise ToolExecutionError("The uploaded file is no longer available")
-    await ctx.run_command(build_binwalk_command(path), timeout=120)
-    return ToolResult(summary={"file": path.name, "engine": "Binwalk", "extraction": "disabled"})
 
 
 # ------------------------------------------------------------------ secrets
