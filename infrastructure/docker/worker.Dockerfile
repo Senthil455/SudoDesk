@@ -8,11 +8,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Security binaries are installed here, in the isolated execution image, rather
 # than in the API image. Nmap runs unprivileged (TCP connect / discovery);
 # privileged OS fingerprinting is intentionally not available.
+#
+# Keep this list aligned with the registry's job-capable binary tools:
+# nmap, traceroute, exiftool and binwalk. Tools such as WhatWeb and Nikto are
+# deliberately not installed by default and are reported as unavailable.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libpq5 tini ca-certificates \
-        nmap whois dnsutils traceroute netcat-openbsd \
-        whatweb nikto \
+        nmap traceroute \
         libimage-exiftool-perl binwalk file \
     && rm -rf /var/lib/apt/lists/*
 

@@ -1,24 +1,25 @@
 # Tool containers
 
 SudoDesk executes catalog tools in a dedicated **worker image**, never in the API
-process or on the host. The worker image (`infrastructure/docker/worker.Dockerfile`)
-contains the validated binaries the registry expects:
+process or on the host. The default worker image
+(`infrastructure/docker/worker.Dockerfile`) contains these job-capable binaries:
 
 | Tool | Package | Executed by |
 | --- | --- | --- |
 | Nmap | `nmap` | `app.execution.native.network.nmap_scan` (fixed argv) |
 | Traceroute | `traceroute` | fixed argv |
-| WHOIS | `whois` | fixed argv |
-| DNS Lookup | `dnspython` | native resolver |
-| WhatWeb / Nikto | `whatweb`, `nikto` | fixed argv |
+| WHOIS | none | native TCP client |
+| DNS Lookup | none (`dnspython`) | native resolver |
 | ExifTool | `libimage-exiftool-perl` | fixed argv |
 | Binwalk | `binwalk` | fixed argv |
 | File Analyzer / Hash | Python | native, entropy + hashing |
 
-Tools that are not installed (for example OWASP ZAP, Nuclei, Metasploit,
-Autopsy, Volatility, John, Hashcat, CyberChef/OpenSSL wrappers) are reported by
-the registry as **planned** or **unavailable**. They cannot be enabled through the
-UI until an executor and a sandboxed container profile exist.
+WhatWeb and Nikto are intentionally **not installed by default**; the registry
+marks them unavailable until an administrator adds them to a custom worker
+image. Other integrations (OWASP ZAP, Nuclei, Metasploit, Autopsy, Volatility,
+John, Hashcat, CyberChef/OpenSSL wrappers) are reported by the registry as
+**planned** or **unavailable**. They cannot be enabled through the UI until an
+executor and a sandboxed container profile exist.
 
 ## Terminal gateway
 

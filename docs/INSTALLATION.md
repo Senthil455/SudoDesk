@@ -18,9 +18,12 @@ SudoDesk supports two paths:
 
 ### Debian/Ubuntu worker dependencies
 
-The worker image installs these itself, but for a custom deployment the binaries
-are: `nmap whois dnsutils traceroute netcat-openbsd whatweb nikto
-libimage-exiftool-perl binwalk file`.
+The worker image installs these itself, but for a custom deployment the
+job-capable binaries are: `nmap traceroute libimage-exiftool-perl binwalk file`.
+WhatWeb and Nikto are intentionally **not** installed by default; the registry
+reports them as unavailable until an administrator adds them to a custom worker
+image. Native tools (DNS, WHOIS, HTTP/TLS inspection, hashing and file analysis)
+need no extra binaries.
 
 ## Environment configuration
 
