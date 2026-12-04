@@ -19,7 +19,7 @@ htmlcov/
 backend/data/
 backend/.data/
 
-# Node
+# Node / pnpm / Turborepo
 node_modules/
 dist/
 dist-ssr/
@@ -27,6 +27,9 @@ dist-ssr/
 coverage/
 playwright-report/
 test-results/
+.turbo/
+.pnpm-store/
+pnpm-debug.log*
 
 # Runtime data (anchored so source directories such as
 # frontend/src/features/reports are still tracked)
