@@ -87,8 +87,7 @@ TOOLS: list[ToolDefinition] = [
         description="Host discovery, TCP port scanning, service detection and structured inventory for authorized networks.",
         icon="radar",
         version="7.9x (system)",
-        runtime="binary",
-        binary="nmap",
+        runtime="native",
         executor="nmap",
         target_param="target",
         network_policy="lab",
@@ -164,8 +163,7 @@ TOOLS: list[ToolDefinition] = [
         description="Trace the network path to an authorized host with a bounded hop count.",
         icon="route",
         version="system",
-        runtime="binary",
-        binary="traceroute",
+        runtime="native",
         executor="traceroute",
         target_param="target",
         network_policy="lab",
@@ -303,8 +301,7 @@ TOOLS: list[ToolDefinition] = [
         description="Technology fingerprinting integration. Available when the binary is present in the execution worker.",
         icon="scan-eye",
         version="system",
-        runtime="binary",
-        binary="whatweb",
+        runtime="native",
         executor="whatweb",
         target_param="url",
         network_policy="lab",
@@ -321,8 +318,7 @@ TOOLS: list[ToolDefinition] = [
         description="Web server misconfiguration assessment integration for isolated lab workloads.",
         icon="bug",
         version="system",
-        runtime="binary",
-        binary="nikto",
+        runtime="native",
         executor="nikto",
         target_param="url",
         network_policy="lab",
@@ -343,8 +339,7 @@ TOOLS: list[ToolDefinition] = [
         description="Run the ZAP baseline scan against an authorized URL and import its alerts as findings.",
         icon="shield-alert",
         version="zap-baseline.py",
-        runtime="binary",
-        binary="zap-baseline.py",
+        runtime="native",
         executor="zap",
         target_param="url",
         network_policy="lab",
@@ -370,8 +365,7 @@ TOOLS: list[ToolDefinition] = [
         description="Template-based vulnerability checks against authorized lab targets with fixed, non-interactive profiles.",
         icon="crosshair",
         version="system",
-        runtime="binary",
-        binary="nuclei",
+        runtime="native",
         executor="nuclei",
         target_param="url",
         network_policy="lab",
@@ -406,14 +400,13 @@ TOOLS: list[ToolDefinition] = [
         id="searchsploit",
         name="SearchSploit",
         category="vulnerability-assessment",
-        description="Search a local Exploit-DB mirror for public advisories and proof-of-concept references.",
+        description="Search public Exploit-DB advisory metadata for proof-of-concept references.",
         icon="database-search",
-        version="system",
-        runtime="binary",
-        binary="searchsploit",
+        version="Exploit-DB index",
+        runtime="native",
         executor="searchsploit",
         target_param="query",
-        network_policy="none",
+        network_policy="public-info",
         params=[
             ParamSpec(
                 "query",
@@ -425,11 +418,11 @@ TOOLS: list[ToolDefinition] = [
             ),
         ],
         tags=["vulnerability", "exploit-db"],
-        notes="Requires the searchsploit binary and an offline Exploit-DB mirror; not bundled by default.",
+        notes="Reads the public Exploit-DB index once and caches it locally; no searchsploit binary is required.",
         docs=(
-            "The integration is metadata-only. It runs `searchsploit <query>` in the isolated worker and never "
-            "downloads, mirrors or executes exploit code. Install Exploit-DB/searchsploit in a custom worker "
-            "image if you need this lookup."
+            "The public Exploit-DB metadata index (files_exploits.csv) is downloaded once, cached for seven "
+            "days and searched offline. Only titles, dates, platforms and reference codes are shown; exploit "
+            "code is never downloaded, mirrored or executed."
         ),
         timeout_seconds=120,
     ),
@@ -455,13 +448,12 @@ TOOLS: list[ToolDefinition] = [
         id="metasploit",
         name="Metasploit Module Search",
         category="penetration-testing",
-        description="Search the local Metasploit module catalog for exploits and auxiliary modules by keyword.",
+        description="Search public Metasploit module metadata for exploits and auxiliary modules by keyword.",
         icon="crosshair",
-        version="msfconsole",
-        runtime="binary",
-        binary="msfconsole",
+        version="Metasploit module index",
+        runtime="native",
         executor="metasploit",
-        network_policy="none",
+        network_policy="public-info",
         params=[
             ParamSpec(
                 "query",
@@ -473,11 +465,11 @@ TOOLS: list[ToolDefinition] = [
             ),
         ],
         tags=["pentest", "metasploit", "modules"],
-        notes="Requires msfconsole in the worker. Search-only: exploitation, payloads, handlers and sessions are not exposed.",
+        notes="Reads the public Metasploit module metadata index and caches it locally; no msfconsole is required. Search-only.",
         docs=(
-            "Runs `msfconsole -q -n -x \"search <query>; exit\"` with strict query validation. "
-            "The adapter never loads a module, configures a payload, starts a listener or opens "
-            "a session; it is a metadata catalog search for authorized lab planning."
+            "The official modules_metadata_base.json index is downloaded once, cached for seven days and "
+            "searched offline with strict query validation. No module is loaded, no payload is configured, "
+            "no listener is started and no session is opened."
         ),
         timeout_seconds=180,
     ),
@@ -503,9 +495,8 @@ TOOLS: list[ToolDefinition] = [
         category="digital-forensics",
         description="Extract embedded metadata from images, documents and media in isolated storage.",
         icon="image",
-        version="system",
-        runtime="binary",
-        binary="exiftool",
+        version="built-in metadata parser",
+        runtime="native",
         executor="exiftool",
         target_param="file_id",
         network_policy="none",
@@ -514,8 +505,8 @@ TOOLS: list[ToolDefinition] = [
             ParamSpec("file_id", "Evidence file", "file", help="Uploaded evidence is stored with a random name and never executed."),
         ],
         tags=["forensics", "metadata"],
-        notes="Installed in the default worker image (libimage-exiftool-perl).",
-        docs="Runs ExifTool in read-only mode against a single uploaded file. Files are size-limited, hashed and isolated from the host.",
+        notes="Runs in-process; no ExifTool or Perl installation is required.",
+        docs="Parses embedded metadata read-only: JPEG/TIFF EXIF, PNG text and EXIF chunks, GIF, PDF info dictionaries, Office core properties and MP3 ID3 tags. Files are size-limited, hashed and isolated from the host.",
     ),
     ToolDefinition(
         id="binwalk",
@@ -523,27 +514,25 @@ TOOLS: list[ToolDefinition] = [
         category="digital-forensics",
         description="Survey embedded files and compressed streams in firmware or binary samples.",
         icon="layers",
-        version="system",
-        runtime="binary",
-        binary="binwalk",
+        version="built-in signature scanner",
+        runtime="native",
         executor="binwalk",
         target_param="file_id",
         network_policy="none",
         requires_file=True,
         params=[ParamSpec("file_id", "Binary sample", "file")],
         tags=["forensics", "firmware", "binary"],
-        notes="Installed when available in the worker image; extraction is disabled.",
-        docs="Runs signature scanning only (`binwalk <file>`). Extraction is intentionally disabled because it can produce dangerous output and decompression bombs.",
+        notes="Runs in-process; no binwalk installation is required. Extraction is disabled.",
+        docs="Scans the sample for known file, archive, filesystem and key-material signatures and reports their offsets. Extraction is intentionally disabled because it can produce dangerous output and decompression bombs.",
     ),
     ToolDefinition(
         id="volatility",
-        name="Volatility 3",
+        name="Volatility 3 Memory Triage",
         category="digital-forensics",
-        description="Run allowlisted Volatility 3 plugins against an uploaded memory image.",
+        description="Triage an uploaded memory image for process names, network indicators and injected artefacts.",
         icon="binary",
-        version="vol 3",
-        runtime="binary",
-        binary="vol",
+        version="built-in triage",
+        runtime="native",
         executor="volatility",
         network_policy="none",
         requires_file=True,
@@ -551,29 +540,24 @@ TOOLS: list[ToolDefinition] = [
         params=[
             ParamSpec("file_id", "Memory image", "file"),
             ParamSpec(
-                "plugin",
-                "Volatility plugin",
+                "analysis",
+                "Analysis focus",
                 "select",
-                default="banners",
+                default="overview",
                 options=[
-                    Option("banners", "Banners", "Identify the image operating system"),
-                    Option("windows.info", "Windows system info", "Kernel and build metadata"),
-                    Option("windows.pslist", "Windows process list", "Active processes"),
-                    Option("windows.netscan", "Windows network scan", "Sockets and connections"),
-                    Option("windows.cmdline", "Windows command lines", "Process command lines"),
-                    Option("windows.dlllist", "Windows DLL list", "Loaded modules"),
-                    Option("linux.pslist", "Linux process list", "Active processes"),
-                    Option("linux.bash", "Linux bash history", "Recovered shell history"),
-                    Option("linux.netstat", "Linux network state", "Sockets and connections"),
+                    Option("overview", "Overview", "Processes, network indicators and artefacts"),
+                    Option("processes", "Processes", "Process name candidates recovered from memory"),
+                    Option("network", "Network indicators", "IPv4 addresses and URLs"),
+                    Option("artifacts", "Artefacts", "Suspicious tooling, command lines and user agents"),
                 ],
             ),
         ],
         tags=["forensics", "memory", "volatility"],
-        notes="Requires the `vol` (Volatility 3) executable in the worker. Upload size limits apply; production memory images usually need a dedicated large-storage profile.",
+        notes="Built-in string and header triage; no Volatility install is required. It does not reconstruct kernel structures.",
         docs=(
-            "Runs `vol -f <image> <plugin>` with a fixed plugin allowlist; arbitrary plugin paths or "
-            "arguments are never accepted. The image is read-only and processing is bounded by the job "
-            "timeout. Output is heuristic and must be corroborated with other evidence."
+            "The image is read read-only and scanned for process-name candidates, IPv4 addresses, URLs, "
+            "PE/ELF headers, shell fragments and known offensive tooling names. Processing is bounded by "
+            "the job timeout. Results are heuristic and must be corroborated with other evidence."
         ),
         timeout_seconds=600,
     ),
@@ -581,11 +565,10 @@ TOOLS: list[ToolDefinition] = [
         id="autopsy",
         name="Autopsy Disk Analysis",
         category="digital-forensics",
-        description="List filesystem entries in a disk image with the Sleuth Kit engine used by Autopsy, including deleted entries.",
+        description="List filesystem entries, including deleted files, from FAT disk images and inspect MBR/GPT partition tables.",
         icon="database",
-        version="Sleuth Kit fls",
-        runtime="binary",
-        binary="fls",
+        version="built-in FAT parser",
+        runtime="native",
         executor="autopsy",
         network_policy="none",
         requires_file=True,
@@ -598,18 +581,18 @@ TOOLS: list[ToolDefinition] = [
                 "select",
                 default="file-list",
                 options=[
-                    Option("file-list", "File listing", "Recursive paths and inode metadata"),
+                    Option("file-list", "File listing", "Recursive paths and cluster metadata"),
                     Option("deleted", "Deleted entries", "Recoverable deleted filesystem entries"),
-                    Option("bodyfile", "Body file", "Timeline body-file output"),
+                    Option("partitions", "Partition table", "MBR/GPT partitions and offsets"),
                 ],
             ),
         ],
         tags=["forensics", "disk", "sleuthkit"],
-        notes="Requires `fls` from sleuthkit in the worker. This is the Sleuth Kit listing engine, not the Autopsy desktop case manager.",
+        notes="Built-in MBR/GPT and FAT12/16/32 parser; no Sleuth Kit or Autopsy install is required. Other filesystems are reported, not guessed.",
         docs=(
-            "Runs `fls` with a fixed recursive listing profile and reports entries, deleted paths and "
-            "executable/script content. No filesystem is mounted and nothing is extracted. Disk images "
-            "must come from authorized acquisitions and fit the upload limit."
+            "Parses MBR/GPT partition tables and FAT12/16/32 directory entries, reporting paths, clusters, "
+            "deleted entries and executable/script content. No filesystem is mounted and nothing is "
+            "extracted. Disk images must come from authorized acquisitions and fit the upload limit."
         ),
         timeout_seconds=600,
     ),
@@ -649,11 +632,10 @@ TOOLS: list[ToolDefinition] = [
         id="john",
         name="John the Ripper",
         category="password-security",
-        description="Run a bounded offline dictionary audit against an uploaded hash file with John the Ripper.",
+        description="Run a bounded offline dictionary audit against an uploaded hash file.",
         icon="key-round",
-        version="john",
-        runtime="binary",
-        binary="john",
+        version="built-in dictionary engine",
+        runtime="native",
         executor="john",
         network_policy="none",
         requires_file=True,
@@ -666,23 +648,22 @@ TOOLS: list[ToolDefinition] = [
                 "select",
                 default="auto",
                 options=[
-                    Option("auto", "Auto-detect", "Let John detect the format"),
-                    Option("raw-md5", "Raw MD5"),
-                    Option("raw-sha1", "Raw SHA-1"),
-                    Option("raw-sha256", "Raw SHA-256"),
-                    Option("sha512crypt", "sha512crypt"),
-                    Option("bcrypt", "bcrypt"),
-                    Option("nt", "NTLM"),
+                    Option("auto", "Auto-detect", "Infer the algorithm from the hash length"),
+                    Option("md5", "Raw MD5"),
+                    Option("sha1", "Raw SHA-1"),
+                    Option("sha256", "Raw SHA-256"),
+                    Option("sha512", "Raw SHA-512"),
+                    Option("ntlm", "NTLM"),
                 ],
             ),
         ],
         tags=["password", "audit", "john"],
-        notes="Requires john in the worker. Uses only the bundled minimal common list; recovered values are masked.",
+        notes="Built-in dictionary engine; no john installation is required. Uses only the bundled common list and masks recovered values.",
         docs=(
-            "Runs `john --wordlist=<bundled list> --pot=<job temp> <uploaded hash file>` with an "
-            "allowlisted format. Incremental, mask and rule-based attacks, remote sessions and external "
-            "wordlists are not exposed. Recovered plaintexts are read from the temporary pot file, masked "
-            "and never printed; only the count and masked previews are stored."
+            "Runs a real dictionary attack in-process against the uploaded hash file using the bundled "
+            "minimal wordlist. Incremental, mask and rule-based attacks, remote sessions and external "
+            "wordlists are not exposed. Recovered plaintexts are masked and never printed; only the count "
+            "and masked previews are stored."
         ),
         timeout_seconds=180,
     ),
@@ -690,11 +671,10 @@ TOOLS: list[ToolDefinition] = [
         id="hashcat",
         name="Hashcat",
         category="password-security",
-        description="Run a bounded Hashcat dictionary audit against an uploaded hash file using the bundled minimal wordlist.",
+        description="Run a bounded dictionary audit against an uploaded hash file using the bundled minimal wordlist.",
         icon="hash",
-        version="hashcat",
-        runtime="binary",
-        binary="hashcat",
+        version="built-in dictionary engine",
+        runtime="native",
         executor="hashcat",
         network_policy="none",
         requires_file=True,
@@ -707,22 +687,21 @@ TOOLS: list[ToolDefinition] = [
                 "select",
                 default="md5",
                 options=[
-                    Option("md5", "MD5 (0)"),
-                    Option("sha1", "SHA-1 (100)"),
-                    Option("sha256", "SHA-256 (1400)"),
-                    Option("sha512crypt", "sha512crypt (1800)"),
-                    Option("bcrypt", "bcrypt (3200)"),
-                    Option("ntlm", "NTLM (1000)"),
+                    Option("auto", "Auto-detect", "Infer the algorithm from the hash length"),
+                    Option("md5", "MD5"),
+                    Option("sha1", "SHA-1"),
+                    Option("sha256", "SHA-256"),
+                    Option("sha512", "SHA-512"),
+                    Option("ntlm", "NTLM"),
                 ],
             ),
         ],
         tags=["password", "audit", "hashcat"],
-        notes="Requires hashcat in the worker. CPU mode needs --force; GPU acceleration is optional. Recovered values are masked.",
+        notes="Built-in dictionary engine; no hashcat installation or GPU is required. Recovered values are masked.",
         docs=(
-            "Runs a fixed `-a 0` dictionary attack with the bundled minimal wordlist, a runtime cap, "
-            "no persistent potfile and an output file inside the temporary job directory. Mask, rule "
-            "and combinator attacks and external wordlists are not exposed. Recovered values are "
-            "masked before storage. Use only against authorized datasets."
+            "Runs a real dictionary attack in-process with the bundled minimal wordlist and a bounded "
+            "runtime. Mask, rule and combinator attacks and external wordlists are not exposed. "
+            "Recovered values are masked before storage. Use only against authorized datasets."
         ),
         timeout_seconds=300,
     ),
@@ -761,11 +740,10 @@ TOOLS: list[ToolDefinition] = [
         id="openssl",
         name="OpenSSL Inspector",
         category="cryptography",
-        description="Inspect public certificates, CSRs, CRLs and public keys with fixed OpenSSL commands.",
+        description="Inspect public certificates, CSRs, CRLs and public keys with built-in X.509 parsing.",
         icon="terminal",
-        version="openssl",
-        runtime="binary",
-        binary="openssl",
+        version="built-in X.509 parser",
+        runtime="native",
         executor="openssl",
         network_policy="none",
         requires_file=True,
@@ -777,19 +755,19 @@ TOOLS: list[ToolDefinition] = [
                 "select",
                 default="certificate",
                 options=[
-                    Option("certificate", "Certificate", "openssl x509 -text"),
-                    Option("csr", "CSR", "openssl req -text -verify"),
-                    Option("public-key", "Public key", "openssl pkey -pubin -text"),
-                    Option("crl", "CRL", "openssl crl -text"),
+                    Option("certificate", "Certificate", "Subject, issuer, validity, SANs and extensions"),
+                    Option("csr", "CSR", "Subject, key and self-signature verification"),
+                    Option("public-key", "Public key", "Key type and size"),
+                    Option("crl", "CRL", "Revoked serials and next-update window"),
                 ],
             ),
         ],
         tags=["crypto", "openssl", "pki"],
-        notes="OpenSSL is installed in the default worker image. Private keys and signing/encryption commands are not accepted.",
+        notes="Runs in-process with the cryptography library; no OpenSSL binary is required. Private keys and signing/encryption are not accepted.",
         docs=(
-            "Allowlisted read-only subcommands (`x509`, `req -verify`, `pkey -pubin`, `crl`). The "
-            "uploaded artifact is passed by path with no shell. Key generation, encryption, signing, "
-            "private-key parsing and output files are intentionally not exposed."
+            "Read-only parsing of X.509 certificates, CSRs, CRLs and public keys in PEM or DER form. "
+            "Key generation, encryption, signing, private-key parsing and output files are intentionally "
+            "not exposed."
         ),
         timeout_seconds=60,
     ),
@@ -797,12 +775,12 @@ TOOLS: list[ToolDefinition] = [
         id="cyberchef",
         name="CyberChef",
         category="cryptography",
-        description="Execute a CyberChef recipe against short-lived input through a configured CyberChef-compatible service.",
+        description="Run a CyberChef-style recipe against short-lived input with the built-in engine.",
         icon="binary",
-        version="CyberChef /bake",
-        runtime="service",
+        version="built-in recipe engine",
+        runtime="native",
         executor="cyberchef",
-        network_policy="fixed",
+        network_policy="none",
         params=[
             ParamSpec(
                 "input",
@@ -810,7 +788,7 @@ TOOLS: list[ToolDefinition] = [
                 "textarea",
                 placeholder="Hello, world!",
                 max_length=20000,
-                help="Data is sent only to the administrator-configured CyberChef service.",
+                help="Processed in-process; input is never sent to a third party.",
             ),
             ParamSpec(
                 "recipe",
@@ -827,18 +805,19 @@ TOOLS: list[ToolDefinition] = [
                 required=False,
                 default="default",
                 options=[
-                    Option("default", "Service default"),
+                    Option("default", "Default"),
                     Option("string", "String"),
                     Option("number", "Number"),
                 ],
             ),
         ],
         tags=["crypto", "encoding", "cyberchef"],
-        notes="Requires CYBERCHEF_URL to point at a CyberChef-compatible service exposing POST /bake. Reported unavailable when unset.",
+        notes="Built-in recipe engine; no CyberChef server, Docker image or browser is required.",
         docs=(
-            "Posts `{input, recipe, outputType}` to the administrator-configured `/bake` endpoint. The "
-            "recipe is validated and limited to 20 operations; only distrusted input is processed. "
-            "The service should be network-restricted and separately upgraded from SudoDesk."
+            "Supports a documented subset of operations: Base64, Base32 and hex encode/decode, URL encode/decode, "
+            "ROT13, MD5/SHA-1/SHA-256/SHA-512, case conversion, reverse, whitespace/HTML stripping, gzip/zlib "
+            "inflate and UNIX timestamps. Recipes are validated and limited to 20 operations. "
+            "Unsupported operations are rejected with the supported list."
         ),
         timeout_seconds=60,
     ),

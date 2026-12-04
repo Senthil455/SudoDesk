@@ -3,24 +3,14 @@ from __future__ import annotations
 from typing import Awaitable, Callable
 
 from app.execution.context import ExecutionContext, ToolExecutionError, ToolResult
-from app.execution.native.binary_tools import (
-    autopsy_analyze,
-    cyberchef_bake,
-    hashcat_audit,
-    john_audit,
-    metasploit_search,
-    openssl_inspect,
-    volatility_scan,
-    zap_baseline_scan,
-)
+from app.execution.native.advisories import metasploit_search, searchsploit_lookup
 from app.execution.native.cryptotools import (
     certificate_chain_validate,
     csr_inspect,
     ssh_key_inspect,
 )
+from app.execution.native.diskimage import autopsy_analyze, volatility_scan
 from app.execution.native.files import (
-    binwalk_scan,
-    exiftool_scan,
     file_analyzer,
     file_hash,
     secret_scan,
@@ -38,15 +28,20 @@ from app.execution.native.forensics import (
     sqlite_inspect,
     xml_entity_scan,
 )
+from app.execution.native.hostscan import nmap_scan, traceroute
 from app.execution.native.intel import cve_lookup, hash_identify
+from app.execution.native.local_engines import (
+    binwalk_scan,
+    cyberchef_bake,
+    exiftool_scan,
+    hashcat_audit,
+    john_audit,
+    openssl_inspect,
+)
 from app.execution.native.network import (
     dns_lookup,
     ip_information,
-    nikto_scan,
-    nmap_scan,
     tcp_probe,
-    traceroute,
-    whatweb_scan,
     whois_lookup,
 )
 from app.execution.native.passwords import password_list_audit
@@ -61,8 +56,6 @@ from app.execution.native.vuln import (
     cve_search,
     cvss_calculator,
     epss_lookup,
-    nuclei_scan,
-    searchsploit_lookup,
 )
 from app.execution.native.websurface import (
     cors_audit,
@@ -74,6 +67,12 @@ from app.execution.native.websurface import (
     url_analyzer,
 )
 from app.execution.native.web import http_headers, tls_inspect
+from app.execution.native.webscanners import (
+    nikto_scan,
+    nuclei_scan,
+    whatweb_scan,
+    zap_baseline_scan,
+)
 
 Executor = Callable[[ExecutionContext], Awaitable[ToolResult]]
 
@@ -133,7 +132,7 @@ EXECUTORS: dict[str, Executor] = {
     # File analysis
     "secret_scan": secret_scan,
     "strings_extractor": strings_extractor,
-    # Binary integrations
+    # Built-in engines that replace external binaries
     "openssl": openssl_inspect,
     "volatility": volatility_scan,
     "john": john_audit,
