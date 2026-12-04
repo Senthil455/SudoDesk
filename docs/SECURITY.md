@@ -68,7 +68,7 @@ deployment verification.
 - Containers run with `no-new-privileges`, `cap_drop: ALL` (API, worker, gateway),
   read-only root filesystems, tmpfs working areas and memory/PID limits.
 - No host Docker socket is mounted anywhere.
-- The worker image is the only image containing active security binaries.
+- Every tool runs in-process from the shared codebase; no guest binaries are installed in any image.
 
 ## Operational checklist
 
@@ -89,18 +89,18 @@ deployment verification.
 1. **Shared worker.** Jobs run in one isolated worker container, not a container
    per execution. A compromised tool process is limited by the worker's
    container/RBAC controls, not a VM boundary.
-2. **Unprivileged scans.** OS fingerprinting and raw-socket techniques that require
-   root are unavailable; nmap uses connect/discovery modes.
-3. **Integrations requiring extra setup.** Every catalog entry now has an
-   executable adapter. OpenSSL is installed in the default worker image. Nuclei,
-   SearchSploit, ZAP (`zap-baseline.py`), Metasploit (`msfconsole`, search-only),
-   Volatility 3 (`vol`), John, Hashcat and Autopsy/Sleuth Kit (`fls`) report
-   `unavailable` until an administrator adds the executable (and, for Nuclei, a
-   pinned template bundle) to a custom worker image. CyberChef reports
-   `unavailable` until `CYBERCHEF_URL` points at a CyberChef-compatible `/bake`
-   service. Their absence is reported honestly; SudoDesk never fabricates results.
-   Metasploit is deliberately search-only, and John/Hashcat are bounded to the
-   uploaded hash file plus a bundled minimal wordlist with masked results.
+2. **Unprivileged scans.** The built-in scanner uses TCP connect and userland
+   probes; raw-socket techniques that require root are not used.
+3. **Built-in engines replace guest binaries.** Every catalog tool — including
+   ZAP-, Nuclei-, Metasploit-, Volatility-, John-, Hashcat-, Autopsy-, ExifTool-,
+   Binwalk- and OpenSSL-style entries — runs from in-process Python code. Fidelity
+   is therefore bounded by that implementation: memory triage recovers strings,
+   headers and indicators rather than reconstructing kernel structures; disk
+   analysis parses MBR/GPT and FAT12/16/32 (other filesystems are reported, not
+   guessed); password audits use a bundled wordlist and mask recovered values;
+   and Metasploit remains metadata search only. SearchSploit and Metasploit read
+   their public indexes once and cache them locally. Nothing is simulated: a
+   check that cannot observe evidence reports nothing.
 4. **Active native checks are scope-bound.** DNS audit, AXFR, TLS cipher probing,
    HTTP method/CORS checks, content discovery and form inspection connect only to
    targets permitted by the lab policy. Content discovery uses a fixed path list

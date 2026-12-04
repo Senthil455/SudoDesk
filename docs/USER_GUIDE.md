@@ -37,9 +37,9 @@ Use the global search (`Ctrl/Cmd+K`) to jump to tools and pages.
 ## Running a tool
 
 1. Open a category or **All Tools** and select a tool.
-2. Review the availability banner. If the tool's binary is not installed in the
-   worker, or its service is not configured, it cannot be executed and the
-   reason is shown.
+2. Review the availability banner. Every tool ships a built-in engine, so the
+   only reasons a tool cannot run are an administrator disabling it or a missing
+   network route to the target.
 3. Complete the typed form. Required fields are marked.
 4. For network tools, read the authorization notice and tick the confirmation.
    Optionally record a ticket/reference.
@@ -70,17 +70,18 @@ at both ends so a wide prefix cannot include public space.
 | Service Detection | Top 100 ports with service/version detection |
 | Comprehensive Assessment | Top 1000 TCP ports; slower and higher impact |
 
-No arbitrary flags are accepted. The worker runs unprivileged, so privileged OS
-fingerprinting is unavailable.
+No arbitrary flags are accepted. The built-in scanner is unprivileged: it uses
+TCP connect scans, banner reads and HTTP/TLS probes rather than OS fingerprinting.
 
 ### Web and forensics tools
 
 - HTTP Header Analyzer reports security headers and response metadata for an
   authorized URL.
 - TLS Inspector inspects certificate and protocol posture for an authorized host.
-- WhatWeb/Nikto run only where installed and within the lab policy.
-- ExifTool and Binwalk operate on uploaded files in the isolated worker, not on
-  the host filesystem.
+- WhatWeb/Nikto/ZAP/Nuclei run built-in header, cookie, form, exposure and
+  fingerprint checks within the lab policy.
+- ExifTool and Binwalk parse uploaded files in-process, never touching the host
+  filesystem, and Binwalk never extracts embedded content.
 - File Analyzer detects type, entropy, hashes, URLs, IPs, email addresses and
   suspicious keywords; File Hash returns SHA-256/SHA-1/MD5.
 
@@ -101,9 +102,9 @@ quota.
 
 ## Password security
 
-Use this page for your own hashes or authorized lab datasets. The platform
-deliberately does **not** expose wordlist cracking, rule attacks or GPU hashcat
-jobs through the web interface.
+Use this page for your own hashes or authorized lab datasets. The built-in
+dictionary engine supports MD5, SHA-1, SHA-256, SHA-512 and NTLM against the
+uploaded file and a bundled wordlist; mask, rule and GPU attacks are not exposed.
 
 ## Browser terminal
 
