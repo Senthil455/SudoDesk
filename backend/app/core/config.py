@@ -68,7 +68,6 @@ class Settings(BaseSettings):
 
     # Optional CyberChef-compatible service (POST /bake). When empty, the
     # CyberChef tool is reported as unavailable instead of failing at run time.
-    cyberchef_url: str = ""
 
     authorized_targets: str = "localhost,127.0.0.1,::1"
     allow_registration: bool = True
