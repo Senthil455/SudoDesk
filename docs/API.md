@@ -71,7 +71,7 @@ blocked targets return 422 citing the lab policy; unavailable tools return 422.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/reports` | List own reports; `all_users` for admins |
+| GET | `/reports` | List own reports; filters: `search`, `format`; `all_users` for admins |
 | POST | `/reports` | Generate from a finished owned job |
 | GET | `/reports/{id}` | Report metadata |
 | GET | `/reports/{id}/download` | Authorized file download |

@@ -189,7 +189,9 @@ shared environments.
 4. Add tests for parameter rejection and target policy.
 5. Enable the tool through the admin console once it is genuinely available.
 
-Planned integrations are labelled `planned` and cannot be executed. SudoDesk never
+Planned integrations are labelled `planned` and cannot be executed. The registry,
+dashboard and admin console expose available, unavailable, planned and disabled
+counts, and the registry can be filtered by status. SudoDesk never
 fabricates scan results.
 
 ## Testing
