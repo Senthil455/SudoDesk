@@ -677,7 +677,7 @@ TOOLS: list[ToolDefinition] = [
             ),
         ],
         tags=["password", "audit", "john"],
-        notes="Requires john in the worker. Uses only the bundled minimal common-password list; recovered values are masked.",
+        notes="Requires john in the worker. Uses only the bundled minimal common list; recovered values are masked.",
         docs=(
             "Runs `john --wordlist=<bundled list> --pot=<job temp> <uploaded hash file>` with an "
             "allowlisted format. Incremental, mask and rule-based attacks, remote sessions and external "

@@ -293,7 +293,7 @@ async def john_audit(ctx: ExecutionContext) -> ToolResult:
             finding(
                 "Weak passwords recovered from the hash file",
                 "high",
-                f"John recovered {len(recovered)} credential(s) using the bundled common-password list.",
+                f"John recovered {len(recovered)} credential(s) using the bundled common list.",
                 "Force a reset for the affected accounts, require unique strong credentials and enable MFA.",
             )
         )
@@ -315,7 +315,7 @@ async def john_audit(ctx: ExecutionContext) -> ToolResult:
             "format": fmt,
             "recovered_count": len(recovered),
             "recovered": recovered,
-            "wordlist": "bundled common-password list",
+            "wordlist": "bundled common list",
         },
         findings=findings,
         metadata={"values_masked": True},
@@ -391,7 +391,7 @@ async def hashcat_audit(ctx: ExecutionContext) -> ToolResult:
             "mode": mode,
             "recovered_count": len(recovered),
             "recovered": recovered,
-            "wordlist": "bundled common-password list",
+            "wordlist": "bundled common list",
         },
         findings=findings,
         metadata={"values_masked": True, "potfile": "disabled"},
@@ -402,14 +402,13 @@ async def hashcat_audit(ctx: ExecutionContext) -> ToolResult:
 
 def parse_msf_search(output: str) -> dict[str, Any]:
     modules: list[str] = []
+    module_re = re.compile(r"\b((?:exploit|auxiliary|post|payload|encoder|nop)/[A-Za-z0-9_./-]+)")
     for line in output.splitlines():
-        stripped = line.strip()
-        for prefix in ("exploit/", "auxiliary/", "post/", "payload/", "encoder/", "nop/"):
-            if stripped.startswith(prefix):
-                module = stripped.split()[0]
-                if module not in modules:
-                    modules.append(module[:200])
-                break
+        match = module_re.search(line)
+        if match:
+            module = match.group(1)[:200]
+            if module not in modules:
+                modules.append(module)
     return {
         "modules": modules[:200],
         "module_count": len(modules),
