@@ -112,7 +112,7 @@ sudodesk/
 ## Prerequisites
 
 - Python 3.12+ (3.14 verified locally)
-- Node.js 20+ and npm 10+ (Node 24 verified locally)
+- Node.js 20+ and pnpm (via `corepack enable`; version pinned in `package.json`)
 - PostgreSQL 16 and Redis 7 for the Docker/Celery profile
 - Docker Desktop / Engine + Compose v2 for the containerized profile
 - No host Docker socket is required by any service
@@ -122,21 +122,31 @@ production-like stack.
 
 ## Quick start (development)
 
+The repository is a **pnpm workspace orchestrated by Turborepo**. The Python API
+lives in `backend/` and the React app in `frontend/`; both are workspace packages.
+
 ```bash
-# 1. Backend
+corepack enable                      # provides pnpm (pinned in package.json)
+pnpm install                         # installs workspace dependencies
+
+# 1. Python environment (one-time)
 cd backend
 python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-alembic upgrade head
-python -m app.cli init               # seeds registry; bootstraps admin if configured
-uvicorn app.main:app --reload --port 8000
+cd ..
 
-# 2. Frontend (new terminal)
-cd frontend
-npm install
-npm run dev                          # http://localhost:5173, proxies /api to :8000
+# 2. Database schema and registry
+pnpm db:migrate                      # alembic upgrade head
+pnpm db:init                         # seeds registry; bootstraps admin if configured
+
+# 3. Both apps (Turborepo runs them in parallel)
+pnpm dev                             # API :8000 and UI :5173
 ```
+
+Useful workspace commands: `pnpm build` (frontend typecheck + production build),
+`pnpm test` (backend pytest + frontend Vitest), `pnpm clean`, and
+`pnpm --filter sudodesk-backend <script>` to target one package.
 
 Environment defaults use SQLite at `backend/data/sudodesk.db` and inline
 execution, so Redis and PostgreSQL are optional for this path. See
@@ -206,9 +216,10 @@ port scans) and for the first advisory-index download.
 ## Testing
 
 ```bash
-cd backend && .venv/bin/python -m pytest          # 124 passed
-cd frontend && npm test                           # 4 passed
-cd frontend && npm run build                      # typecheck + production build
+pnpm test                            # backend pytest + frontend Vitest via turbo
+pnpm build                           # frontend typecheck + production build
+pnpm --filter sudodesk-backend test  # backend only
+pnpm --filter sudodesk-frontend test # frontend only
 ```
 
 Backend tests cover authentication, authorization, validation, target policy,
