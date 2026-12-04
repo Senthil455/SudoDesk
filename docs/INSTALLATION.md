@@ -11,7 +11,7 @@ SudoDesk supports two paths:
 | Component | Recommended |
 | --- | --- |
 | Python | 3.12+ (3.14 verified) |
-| Node.js | 20+ (24 verified) and npm 10+ |
+| Node.js | 20+ (24 verified) and pnpm via `corepack enable` |
 | PostgreSQL | 16 (Compose profile) |
 | Redis | 7 (Compose profile) |
 | Docker | Engine/Desktop with Compose v2 |
@@ -86,16 +86,25 @@ Check:
 curl http://127.0.0.1:8000/health
 ```
 
-### 2. Frontend
+### 2. Workspace dependencies and both servers
+
+The repository is a pnpm workspace with a Turborepo task graph. `frontend/` and
+`backend/` are workspace packages; the backend package only wraps the Python
+commands so `turbo` can run both services together.
 
 ```bash
-cd frontend
-npm install
-npm run dev
+corepack enable            # provides the pnpm version pinned in package.json
+pnpm install               # installs from the workspace pnpm-lock.yaml
+pnpm dev                   # API on :8000, Vite on :5173 (Ctrl-C stops both)
 ```
+
+Prefer `./scripts/dev.sh` to also apply migrations and seed the registry first.
 
 Open `http://localhost:5173`. Vite proxies `/api` and `/health` to
 `127.0.0.1:8000` (override with `VITE_PROXY_TARGET`).
+
+Turborepo commands: `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm clean`, and
+`pnpm --filter <sudodesk-backend|sudodesk-frontend> <script>` for a single package.
 
 ### 3. Register or create an administrator
 
@@ -208,9 +217,8 @@ the settings page in that case.
 ## Running tests
 
 ```bash
-cd backend && python -m pytest
-cd frontend && npm test
-cd frontend && npm run build
+pnpm test        # backend pytest + frontend Vitest through Turborepo
+pnpm build       # frontend typecheck + production build
 ```
 
 Backend tests use an isolated temporary SQLite database and inline execution.
