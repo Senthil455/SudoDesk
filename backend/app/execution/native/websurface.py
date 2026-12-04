@@ -860,11 +860,7 @@ async def html_form_audit(ctx: ExecutionContext) -> ToolResult:
         status, headers, body = await _request(ctx, client, "GET", url, max_bytes=MAX_BODY_BYTES)
     if status >= 400:
         raise ToolExecutionError(f"The page returned HTTP {status}")
-    charset = headers.encoding or "utf-8"
-    try:
-        html = body.decode(charset, errors="replace")
-    except LookupError:
-        html = body.decode("utf-8", errors="replace")
+    html = body.decode("utf-8", errors="replace")
     forms = analyze_forms(html, url)
 
     findings: list[dict] = []

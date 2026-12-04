@@ -19,7 +19,7 @@ server-side target policy, and every job, report and terminal action is recorded
 
 | Area | State |
 | --- | --- |
-| Backend API (FastAPI, 56 documented operations) | Working, 114 automated tests passing |
+| Backend API (FastAPI, 56 documented operations) | Working, 116 automated tests passing |
 | Frontend (React/Vite, 20+ pages) | Working, builds cleanly, 4 tests passing |
 | Authentication, RBAC, CSRF, rate limits | Working |
 | Tool registry and availability reporting | Working (61 tools; 45 native, plus binary tools when installed in the worker) |
@@ -39,7 +39,9 @@ server-side target policy, and every job, report and terminal action is recorded
   policy, output limits, cancellation, timestamps and stored results.
 - **Live job telemetry** — authenticated WebSocket updates with polling fallback.
 - **Forensics and crypto utilities** — file analysis/hashing, metadata extraction,
-  encoding, hashing, hash identification, passphrase assessment and X.509
+  secret scanning, archive/SQLite/Office/PDF triage, email and log analysis,
+  IOC extraction, SSH/CSR/chain inspection, encoding, hashing, hash identification,
+  passphrase assessment and X.509
   inspection.
 - **Reports** — generated from stored jobs only, with branding, findings and
   recommendations; PDF/JSON/CSV/HTML downloads are owner-authorized.
@@ -97,7 +99,7 @@ sudodesk/
 │   ├── app/tools/          Tool registry and parameter validation
 │   ├── app/workers/        Celery app and tasks
 │   ├── alembic/            Database migrations
-│   └── tests/              114 backend tests
+│   └── tests/              116 backend tests
 ├── infrastructure/         Docker worker image + Nginx edge configuration
 ├── tool-containers/        Isolated terminal gateway image
 ├── docs/                   Architecture, API, installation, user guide, security
@@ -197,7 +199,7 @@ fabricates scan results.
 ## Testing
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest      # 114 passed (Windows)
+cd backend && .venv/Scripts/python -m pytest      # 116 passed (Windows)
 cd frontend && npm test                           # 4 passed
 cd frontend && npm run build                      # typecheck + production build
 ```

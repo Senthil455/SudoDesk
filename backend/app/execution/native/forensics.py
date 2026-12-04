@@ -1325,7 +1325,10 @@ XINCLUDE_RE = re.compile(r"<xi:include\b", re.IGNORECASE)
 
 async def xml_entity_scan(ctx: ExecutionContext) -> ToolResult:
     _, data = _read_file(ctx, 5 * 1024 * 1024)
-    text = data.decode("utf-8", errors="replace")
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        text = data.decode("utf-16", errors="replace")
+    else:
+        text = data.decode("utf-8", errors="replace")
     if text.startswith("\ufeff"):
         text = text[1:]
     doctype = bool(XML_DOCTYPE_RE.search(text))

@@ -625,3 +625,44 @@ def test_file_tool_job_runs_end_to_end(user_client: dict) -> None:
     body = response.json()
     assert body["status"] == "completed"
     assert body["summary"]["match_count"] >= 1
+
+
+def test_dns_zone_transfer_success_and_refusal(monkeypatch, tmp_path: Path) -> None:
+    from app.execution.native import recon
+
+    monkeypatch.setattr(
+        recon,
+        "_attempt_zone_transfer",
+        lambda domain, nameserver: ["example.lab. 3600 IN A 10.0.0.5"],
+    )
+    success = run(
+        recon.dns_zone_transfer(
+            context(
+                "dns-zone-transfer",
+                {"domain": "example.lab", "nameserver": "10.0.0.53"},
+                tmp_path=tmp_path,
+            )
+        )
+    )
+    assert success.summary["transferred"] is True
+    assert success.summary["records"] == 1
+    assert any("zone transfer permitted" in item["title"].lower() for item in success.findings)
+
+    class TransferError(Exception):
+        pass
+
+    def refuse(domain: str, nameserver: str) -> list[str]:
+        raise TransferError("refused")
+
+    monkeypatch.setattr(recon, "_attempt_zone_transfer", refuse)
+    refused = run(
+        recon.dns_zone_transfer(
+            context(
+                "dns-zone-transfer",
+                {"domain": "example.lab", "nameserver": "10.0.0.53"},
+                tmp_path=tmp_path,
+            )
+        )
+    )
+    assert refused.summary["transferred"] is False
+    assert refused.findings == []
