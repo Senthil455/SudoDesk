@@ -1,0 +1,7 @@
+{
+  "extends": "@sudodesk/typescript-config/node.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["vite.config.ts", "tailwind.config.ts", "vitest.config.ts"]
+}

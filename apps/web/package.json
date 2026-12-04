@@ -1,5 +1,5 @@
 {
-  "name": "sudodesk-frontend",
+  "name": "@sudodesk/web",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -39,6 +39,7 @@
     "@types/node": "22.10.2",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
+    "@sudodesk/typescript-config": "workspace:*",
     "@vitejs/plugin-react": "4.3.4",
     "autoprefixer": "10.4.20",
     "jsdom": "25.0.1",

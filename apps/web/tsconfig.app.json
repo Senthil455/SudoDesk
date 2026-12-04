@@ -1,0 +1,9 @@
+{
+  "extends": "@sudodesk/typescript-config/react-app.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] },
+    "types": ["vitest/globals"]
+  },
+  "include": ["src"]
+}
