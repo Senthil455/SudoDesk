@@ -11,7 +11,7 @@ const faqs = [
   {
     question: "Why is a tool marked unavailable?",
     answer:
-      "The backend reports availability from the worker's real capability probe. Native tools need their Python runtime; binary tools need the corresponding executable installed in the worker image. Planned integrations are explicitly labelled and cannot be executed.",
+      "Every tool ships a built-in engine and runs in-process, so nothing depends on nmap, exiftool, ZAP or any other OS package. A tool is only unavailable when an administrator disables it or the target cannot be reached.",
   },
   {
     question: "Why is my target blocked by the lab policy?",

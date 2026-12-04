@@ -25,7 +25,7 @@ const sections = [
     body: [
       "A job is created with a unique ID, validated parameters, and an authorization decision. It is then executed by the worker in inline, local or Celery mode depending on EXECUTION_MODE.",
       "Job states are queued, initializing, running, completed, failed and cancelled. Live updates stream over an authenticated WebSocket; polling remains available as a fallback.",
-      "Output is captured with a size limit, timestamps are recorded, and results are stored against the job for reporting. Tools that are not installed are reported as unavailable rather than simulated.",
+      "Output is captured with a size limit, timestamps are recorded, and results are stored against the job for reporting. Every tool runs from a built-in engine, so nothing depends on OS packages; checks that cannot observe evidence report nothing rather than guessing.",
     ],
   },
   {

@@ -113,8 +113,8 @@ export default function AdminTools() {
       )}
 
       <p className="rounded-lg border border-border/60 bg-surface/40 px-4 py-3 text-[10.5px] leading-relaxed text-muted-foreground">
-        Disabling a tool hides execution from every user but preserves historical jobs and reports. Installing a tool's
-        binary or runtime happens at the container image level, not through this interface.
+        Disabling a tool hides execution from every user but preserves historical jobs and reports. Every tool ships a
+        built-in engine, so no binary installation is needed anywhere.
       </p>
     </AdminSection>
   );

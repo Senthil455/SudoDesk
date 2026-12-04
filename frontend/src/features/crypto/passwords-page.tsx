@@ -9,7 +9,7 @@ export default function PasswordsPage() {
       <PageHeader
         eyebrow="Password security"
         title="Password & hash analysis"
-        description="Assess passphrase quality and identify hash formats. Offline cracking suites (John the Ripper, Hashcat) are not exposed through the web interface."
+        description="Assess passphrase quality, identify hash formats and run bounded dictionary audits with the built-in John/Hashcat-compatible engine."
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -51,10 +51,10 @@ export default function PasswordsPage() {
         <div className="flex gap-3 rounded-lg border border-amber-500/25 bg-amber-500/[0.06] p-4">
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-300" />
           <div className="text-[11.5px] leading-relaxed text-amber-100/80">
-            <p className="font-medium text-amber-200">Not exposed</p>
+            <p className="font-medium text-amber-200">Bounded by design</p>
             <p className="mt-1">
-              Wordlist attacks, rule-based cracking and GPU hashcat jobs require an isolated lab environment and are
-              intentionally unavailable here.
+              The built-in engine only accepts an uploaded hash file plus the bundled common wordlist. Rule-based,
+              mask and GPU attacks are not exposed, and recovered values are masked.
             </p>
           </div>
         </div>

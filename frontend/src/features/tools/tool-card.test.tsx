@@ -16,7 +16,7 @@ const tool: Tool = {
   runtime: "binary",
   enabled: true,
   available: false,
-  availability_reason: "nmap binary not installed in the worker",
+  availability_reason: "Disabled by an administrator",
   status: "unavailable",
   favorite: false,
   requires_authorization: true,
@@ -47,7 +47,7 @@ describe("ToolCard", () => {
 
     expect(screen.getByText("Nmap")).toBeInTheDocument();
     expect(screen.getByText("unavailable")).toBeInTheDocument();
-    expect(screen.getByText(/nmap binary not installed/i)).toBeInTheDocument();
+    expect(screen.getByText(/disabled by an administrator/i)).toBeInTheDocument();
     expect(screen.getByText("Auth required")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /details/i })).toBeInTheDocument();
   });
