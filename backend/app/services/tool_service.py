@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.constants import JobStatus
 from app.models import Favorite, Tool, ToolCategory
 from app.schemas.tool import ToolCategoryOut, ToolOut
@@ -34,6 +35,16 @@ def compute_availability(tool: Tool, capabilities: list[str]) -> tuple[str, bool
             False,
             "The required binary is not installed in the execution worker. An administrator can extend the worker image.",
         )
+    if definition.runtime == "service":
+        if tool.id == "cyberchef":
+            if not settings.cyberchef_url.strip():
+                return (
+                    "unavailable",
+                    False,
+                    "Set CYBERCHEF_URL to a CyberChef-compatible /bake service to enable this tool.",
+                )
+            return "available", True, "Configured CyberChef service"
+        return "unavailable", False, "This service integration is not configured"
     return "available", True, "Native execution is available"
 
 

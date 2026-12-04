@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     terminal_idle_timeout_minutes: int = 30
     terminal_session_ttl_minutes: int = 120
 
+    # Optional CyberChef-compatible service (POST /bake). When empty, the
+    # CyberChef tool is reported as unavailable instead of failing at run time.
+    cyberchef_url: str = ""
+
     authorized_targets: str = "localhost,127.0.0.1,::1"
     allow_registration: bool = True
     login_max_attempts: int = 5

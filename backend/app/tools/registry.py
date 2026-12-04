@@ -57,7 +57,7 @@ class ToolDefinition:
     description: str
     icon: str
     version: str
-    runtime: Literal["native", "binary", "planned"]
+    runtime: Literal["native", "binary", "service", "planned"]
     executor: str
     binary: str | None = None
     params: list[ParamSpec] = field(default_factory=list)
@@ -340,16 +340,27 @@ TOOLS: list[ToolDefinition] = [
         id="zap-baseline",
         name="OWASP ZAP Baseline",
         category="web-security",
-        description="Passive ZAP baseline integration intended for disposable, authorized lab targets.",
+        description="Run the ZAP baseline scan against an authorized URL and import its alerts as findings.",
         icon="shield-alert",
-        version="system",
-        runtime="planned",
+        version="zap-baseline.py",
+        runtime="binary",
+        binary="zap-baseline.py",
         executor="zap",
+        target_param="url",
         network_policy="lab",
-        supports_jobs=False,
-        tags=["web", "owasp", "container"],
-        notes="Requires the dedicated ZAP sidecar profile. Intentionally not enabled for arbitrary public sites.",
-        docs="OWASP ZAP should run as a separate, network-restricted container managed by an isolated execution broker. This build exposes the integration contract and documentation but does not route active scans to arbitrary URLs.",
+        requires_authorization=True,
+        danger_level="medium",
+        params=[
+            ParamSpec("url", "Authorized URL", "url", placeholder="http://lab.local", help=HOST_HELP),
+        ],
+        tags=["web", "owasp", "zap"],
+        notes="Requires the ZAP baseline script (for example from the official ZAP Docker image) in the execution worker.",
+        docs=(
+            "Runs `zap-baseline.py -t <url> -J report.json -m 5 -T <timeout> -I` with a fixed spider "
+            "budget and no authenticated context. The JSON report is parsed into findings. Only run "
+            "against disposable targets covered by the lab authorization policy."
+        ),
+        timeout_seconds=900,
     ),
     # --------------------------------------------------- Vulnerability assessment
     ToolDefinition(
@@ -442,18 +453,33 @@ TOOLS: list[ToolDefinition] = [
     # ------------------------------------------------------- Penetration testing
     ToolDefinition(
         id="metasploit",
-        name="Metasploit Framework",
+        name="Metasploit Module Search",
         category="penetration-testing",
-        description="Isolated lab exploitation framework. Documentation and integration contract only in this build.",
-        icon="skull",
-        version="—",
-        runtime="planned",
+        description="Search the local Metasploit module catalog for exploits and auxiliary modules by keyword.",
+        icon="crosshair",
+        version="msfconsole",
+        runtime="binary",
+        binary="msfconsole",
         executor="metasploit",
-        network_policy="lab",
-        supports_jobs=False,
-        tags=["pentest", "lab", "planned"],
-        notes="Deliberately not exposed. Requires a dedicated private lab network and operator approval workflow.",
-        docs="SudoDesk does not expose exploitation, payload generation or Meterpreter sessions through the public application. A future lab integration must be isolated, operator-approved and fully audited.",
+        network_policy="none",
+        params=[
+            ParamSpec(
+                "query",
+                "Module search terms",
+                "text",
+                placeholder="smb ms17_010",
+                max_length=80,
+                help="Metadata search only. Modules are never loaded or executed.",
+            ),
+        ],
+        tags=["pentest", "metasploit", "modules"],
+        notes="Requires msfconsole in the worker. Search-only: exploitation, payloads, handlers and sessions are not exposed.",
+        docs=(
+            "Runs `msfconsole -q -n -x \"search <query>; exit\"` with strict query validation. "
+            "The adapter never loads a module, configures a payload, starts a listener or opens "
+            "a session; it is a metadata catalog search for authorized lab planning."
+        ),
+        timeout_seconds=180,
     ),
     ToolDefinition(
         id="exploit-notes",
@@ -513,31 +539,79 @@ TOOLS: list[ToolDefinition] = [
         id="volatility",
         name="Volatility 3",
         category="digital-forensics",
-        description="Memory dump analysis integration for approved forensic lab workloads.",
-        icon="memory-stick",
-        version="—",
-        runtime="planned",
+        description="Run allowlisted Volatility 3 plugins against an uploaded memory image.",
+        icon="binary",
+        version="vol 3",
+        runtime="binary",
+        binary="vol",
         executor="volatility",
         network_policy="none",
-        supports_jobs=False,
-        tags=["forensics", "memory", "planned"],
-        notes="Not bundled. Requires large, dedicated storage and a separate forensic profile.",
-        docs="Memory image processing is resource-intensive. The registry reserves the interface; a future release will add a dedicated worker profile and evidence retention policy.",
+        requires_file=True,
+        danger_level="medium",
+        params=[
+            ParamSpec("file_id", "Memory image", "file"),
+            ParamSpec(
+                "plugin",
+                "Volatility plugin",
+                "select",
+                default="banners",
+                options=[
+                    Option("banners", "Banners", "Identify the image operating system"),
+                    Option("windows.info", "Windows system info", "Kernel and build metadata"),
+                    Option("windows.pslist", "Windows process list", "Active processes"),
+                    Option("windows.netscan", "Windows network scan", "Sockets and connections"),
+                    Option("windows.cmdline", "Windows command lines", "Process command lines"),
+                    Option("windows.dlllist", "Windows DLL list", "Loaded modules"),
+                    Option("linux.pslist", "Linux process list", "Active processes"),
+                    Option("linux.bash", "Linux bash history", "Recovered shell history"),
+                    Option("linux.netstat", "Linux network state", "Sockets and connections"),
+                ],
+            ),
+        ],
+        tags=["forensics", "memory", "volatility"],
+        notes="Requires the `vol` (Volatility 3) executable in the worker. Upload size limits apply; production memory images usually need a dedicated large-storage profile.",
+        docs=(
+            "Runs `vol -f <image> <plugin>` with a fixed plugin allowlist; arbitrary plugin paths or "
+            "arguments are never accepted. The image is read-only and processing is bounded by the job "
+            "timeout. Output is heuristic and must be corroborated with other evidence."
+        ),
+        timeout_seconds=600,
     ),
     ToolDefinition(
         id="autopsy",
-        name="Autopsy",
+        name="Autopsy Disk Analysis",
         category="digital-forensics",
-        description="Disk image and case management integration placeholder for forensic laboratories.",
-        icon="folder-search",
-        version="—",
-        runtime="planned",
+        description="List filesystem entries in a disk image with the Sleuth Kit engine used by Autopsy, including deleted entries.",
+        icon="database",
+        version="Sleuth Kit fls",
+        runtime="binary",
+        binary="fls",
         executor="autopsy",
         network_policy="none",
-        supports_jobs=False,
-        tags=["forensics", "case", "planned"],
-        notes="Requires a dedicated forensic workstation or service. Not exposed by this deployment.",
-        docs="Autopsy is not a browser-friendly single-request tool. It requires case databases, storage management and chain-of-custody controls.",
+        requires_file=True,
+        danger_level="medium",
+        params=[
+            ParamSpec("file_id", "Disk image", "file"),
+            ParamSpec(
+                "operation",
+                "Listing operation",
+                "select",
+                default="file-list",
+                options=[
+                    Option("file-list", "File listing", "Recursive paths and inode metadata"),
+                    Option("deleted", "Deleted entries", "Recoverable deleted filesystem entries"),
+                    Option("bodyfile", "Body file", "Timeline body-file output"),
+                ],
+            ),
+        ],
+        tags=["forensics", "disk", "sleuthkit"],
+        notes="Requires `fls` from sleuthkit in the worker. This is the Sleuth Kit listing engine, not the Autopsy desktop case manager.",
+        docs=(
+            "Runs `fls` with a fixed recursive listing profile and reports entries, deleted paths and "
+            "executable/script content. No filesystem is mounted and nothing is extracted. Disk images "
+            "must come from authorized acquisitions and fit the upload limit."
+        ),
+        timeout_seconds=600,
     ),
     # ------------------------------------------------------------- Password security
     ToolDefinition(
@@ -575,31 +649,82 @@ TOOLS: list[ToolDefinition] = [
         id="john",
         name="John the Ripper",
         category="password-security",
-        description="Offline password audit integration for user-supplied hashes and lab wordlists.",
-        icon="key-square",
-        version="—",
-        runtime="planned",
+        description="Run a bounded offline dictionary audit against an uploaded hash file with John the Ripper.",
+        icon="key-round",
+        version="john",
+        runtime="binary",
+        binary="john",
         executor="john",
         network_policy="none",
-        supports_jobs=False,
-        tags=["password", "audit", "planned"],
-        notes="Not installed. Requires a dedicated worker profile and strict wordlist handling.",
-        docs="Offline cracking is intentionally not enabled in the default deployment. Any future integration must restrict inputs to user-provided hashes/lab datasets and enforce resource limits.",
+        requires_file=True,
+        danger_level="medium",
+        params=[
+            ParamSpec("file_id", "Hash file", "file", help="Upload only authorized lab hashes; never live passwords."),
+            ParamSpec(
+                "format",
+                "Hash format",
+                "select",
+                default="auto",
+                options=[
+                    Option("auto", "Auto-detect", "Let John detect the format"),
+                    Option("raw-md5", "Raw MD5"),
+                    Option("raw-sha1", "Raw SHA-1"),
+                    Option("raw-sha256", "Raw SHA-256"),
+                    Option("sha512crypt", "sha512crypt"),
+                    Option("bcrypt", "bcrypt"),
+                    Option("nt", "NTLM"),
+                ],
+            ),
+        ],
+        tags=["password", "audit", "john"],
+        notes="Requires john in the worker. Uses only the bundled minimal common-password list; recovered values are masked.",
+        docs=(
+            "Runs `john --wordlist=<bundled list> --pot=<job temp> <uploaded hash file>` with an "
+            "allowlisted format. Incremental, mask and rule-based attacks, remote sessions and external "
+            "wordlists are not exposed. Recovered plaintexts are read from the temporary pot file, masked "
+            "and never printed; only the count and masked previews are stored."
+        ),
+        timeout_seconds=180,
     ),
     ToolDefinition(
         id="hashcat",
         name="Hashcat",
         category="password-security",
-        description="GPU-accelerated offline auditing integration placeholder for dedicated lab hosts.",
-        icon="gauge",
-        version="—",
-        runtime="planned",
+        description="Run a bounded Hashcat dictionary audit against an uploaded hash file using the bundled minimal wordlist.",
+        icon="hash",
+        version="hashcat",
+        runtime="binary",
+        binary="hashcat",
         executor="hashcat",
         network_policy="none",
-        supports_jobs=False,
-        tags=["password", "audit", "planned"],
-        notes="GPU workers are outside the default deployment profile.",
-        docs="Hashcat needs careful GPU/resource isolation. The registry documents the integration contract but exposes no auditing jobs.",
+        requires_file=True,
+        danger_level="medium",
+        params=[
+            ParamSpec("file_id", "Hash file", "file", help="Upload only authorized lab hashes."),
+            ParamSpec(
+                "mode",
+                "Hash mode",
+                "select",
+                default="md5",
+                options=[
+                    Option("md5", "MD5 (0)"),
+                    Option("sha1", "SHA-1 (100)"),
+                    Option("sha256", "SHA-256 (1400)"),
+                    Option("sha512crypt", "sha512crypt (1800)"),
+                    Option("bcrypt", "bcrypt (3200)"),
+                    Option("ntlm", "NTLM (1000)"),
+                ],
+            ),
+        ],
+        tags=["password", "audit", "hashcat"],
+        notes="Requires hashcat in the worker. CPU mode needs --force; GPU acceleration is optional. Recovered values are masked.",
+        docs=(
+            "Runs a fixed `-a 0` dictionary attack with the bundled minimal wordlist, a runtime cap, "
+            "no persistent potfile and an output file inside the temporary job directory. Mask, rule "
+            "and combinator attacks and external wordlists are not exposed. Recovered values are "
+            "masked before storage. Use only against authorized datasets."
+        ),
+        timeout_seconds=300,
     ),
     # ---------------------------------------------------------------- Cryptography
     ToolDefinition(
@@ -634,33 +759,88 @@ TOOLS: list[ToolDefinition] = [
     ),
     ToolDefinition(
         id="openssl",
-        name="OpenSSL Utilities",
+        name="OpenSSL Inspector",
         category="cryptography",
-        description="Common OpenSSL operations integration for key and CSR inspection labs.",
-        icon="terminal-square",
-        version="—",
-        runtime="planned",
+        description="Inspect public certificates, CSRs, CRLs and public keys with fixed OpenSSL commands.",
+        icon="terminal",
+        version="openssl",
+        runtime="binary",
+        binary="openssl",
         executor="openssl",
         network_policy="none",
-        supports_jobs=False,
-        tags=["crypto", "openssl", "planned"],
-        notes="Use the Certificate Inspector for certificate parsing in this release.",
-        docs="A general OpenSSL command builder is intentionally not exposed. Future work may add narrow, allowlisted operations such as CSR verification.",
+        requires_file=True,
+        params=[
+            ParamSpec("file_id", "PEM/DER artifact", "file", help="Public certificates, CSRs, CRLs or public keys only."),
+            ParamSpec(
+                "operation",
+                "Operation",
+                "select",
+                default="certificate",
+                options=[
+                    Option("certificate", "Certificate", "openssl x509 -text"),
+                    Option("csr", "CSR", "openssl req -text -verify"),
+                    Option("public-key", "Public key", "openssl pkey -pubin -text"),
+                    Option("crl", "CRL", "openssl crl -text"),
+                ],
+            ),
+        ],
+        tags=["crypto", "openssl", "pki"],
+        notes="OpenSSL is installed in the default worker image. Private keys and signing/encryption commands are not accepted.",
+        docs=(
+            "Allowlisted read-only subcommands (`x509`, `req -verify`, `pkey -pubin`, `crl`). The "
+            "uploaded artifact is passed by path with no shell. Key generation, encryption, signing, "
+            "private-key parsing and output files are intentionally not exposed."
+        ),
+        timeout_seconds=60,
     ),
     ToolDefinition(
         id="cyberchef",
         name="CyberChef",
         category="cryptography",
-        description="Optional CyberChef integration. Not bundled due to independent upgrade and content-security requirements.",
-        icon="flask-conical",
-        version="—",
-        runtime="planned",
+        description="Execute a CyberChef recipe against short-lived input through a configured CyberChef-compatible service.",
+        icon="binary",
+        version="CyberChef /bake",
+        runtime="service",
         executor="cyberchef",
-        network_policy="none",
-        supports_jobs=False,
-        tags=["crypto", "external", "planned"],
-        notes="Use the native Crypto Workbench for supported operations.",
-        docs="CyberChef can be integrated as a separately sandboxed static application. This build ships an equivalent core workbench for encoding, decoding and hashing.",
+        network_policy="fixed",
+        params=[
+            ParamSpec(
+                "input",
+                "Input data",
+                "textarea",
+                placeholder="Hello, world!",
+                max_length=20000,
+                help="Data is sent only to the administrator-configured CyberChef service.",
+            ),
+            ParamSpec(
+                "recipe",
+                "Recipe JSON",
+                "textarea",
+                placeholder='[{"op":"To Base64"}]',
+                max_length=10000,
+                help="A CyberChef recipe: operation name, object or array of operations.",
+            ),
+            ParamSpec(
+                "output_type",
+                "Output type",
+                "select",
+                required=False,
+                default="default",
+                options=[
+                    Option("default", "Service default"),
+                    Option("string", "String"),
+                    Option("number", "Number"),
+                ],
+            ),
+        ],
+        tags=["crypto", "encoding", "cyberchef"],
+        notes="Requires CYBERCHEF_URL to point at a CyberChef-compatible service exposing POST /bake. Reported unavailable when unset.",
+        docs=(
+            "Posts `{input, recipe, outputType}` to the administrator-configured `/bake` endpoint. The "
+            "recipe is validated and limited to 20 operations; only distrusted input is processed. "
+            "The service should be network-restricted and separately upgraded from SudoDesk."
+        ),
+        timeout_seconds=60,
     ),
     # ---------------------------------------------------------------- File analysis
     ToolDefinition(

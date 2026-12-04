@@ -3,6 +3,16 @@ from __future__ import annotations
 from typing import Awaitable, Callable
 
 from app.execution.context import ExecutionContext, ToolExecutionError, ToolResult
+from app.execution.native.binary_tools import (
+    autopsy_analyze,
+    cyberchef_bake,
+    hashcat_audit,
+    john_audit,
+    metasploit_search,
+    openssl_inspect,
+    volatility_scan,
+    zap_baseline_scan,
+)
 from app.execution.native.cryptotools import (
     certificate_chain_validate,
     csr_inspect,
@@ -123,6 +133,15 @@ EXECUTORS: dict[str, Executor] = {
     # File analysis
     "secret_scan": secret_scan,
     "strings_extractor": strings_extractor,
+    # Binary integrations
+    "openssl": openssl_inspect,
+    "volatility": volatility_scan,
+    "john": john_audit,
+    "hashcat": hashcat_audit,
+    "metasploit": metasploit_search,
+    "zap": zap_baseline_scan,
+    "autopsy": autopsy_analyze,
+    "cyberchef": cyberchef_bake,
 }
 
 
