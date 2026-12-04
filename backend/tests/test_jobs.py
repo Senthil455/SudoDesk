@@ -82,11 +82,11 @@ def test_job_validation_and_target_policy(user_client: dict) -> None:
     assert no_authorization.status_code == 422
     assert "authorized" in no_authorization.text.lower()
 
-    planned = client.post(
+    incomplete = client.post(
         "/api/v1/jobs", json={"tool_id": "metasploit", "params": {}}
     )
-    assert planned.status_code == 422
-    assert "not available" in planned.text.lower()
+    assert incomplete.status_code == 422
+    assert "required" in incomplete.text.lower()
     assert client.get("/api/v1/jobs/does-not-exist").status_code == 404
 
 

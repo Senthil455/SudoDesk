@@ -27,10 +27,11 @@ def test_system_status_reports_tool_availability_breakdown(user_client: dict) ->
     assert tools["total"] == sum(
         tools[key] for key in ("available", "unavailable", "planned", "disabled")
     )
-    # Every catalog entry now has a native, binary or service integration; none
-    # remain documentation-only placeholders.
+    # Every catalog entry now ships a built-in integration, so nothing depends on
+    # an operating-system package and no entry is a documentation placeholder.
     assert tools["planned"] == 0
-    assert tools["unavailable"] >= 1
+    assert tools["unavailable"] == 0
+    assert tools["available"] == tools["total"]
 
 
 def test_security_headers_and_request_id(client: TestClient) -> None:

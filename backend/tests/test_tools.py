@@ -20,7 +20,7 @@ def test_registry_contains_real_categories_and_honest_availability(user_client: 
     assert by_id["netcat"]["available"] is True
     assert by_id["netcat"]["status"] == "available"
     assert by_id["netcat"]["supports_jobs"] is True
-    assert by_id["metasploit"]["available"] is False
+    assert by_id["metasploit"]["available"] is True
     assert by_id["nmap"]["requires_authorization"] is True
     assert by_id["nmap"]["available"] == (by_id["nmap"]["status"] == "available")
 
@@ -39,8 +39,8 @@ def test_tools_can_be_filtered_by_availability_status(user_client: dict) -> None
 
     rows = client.get("/api/v1/tools").json()
     metasploit = next(row for row in rows if row["id"] == "metasploit")
-    assert metasploit["runtime"] == "binary"
-    assert metasploit["status"] in {"available", "unavailable"}
+    assert metasploit["runtime"] == "native"
+    assert metasploit["status"] == "available"
 
     available = client.get("/api/v1/tools", params={"status": "available"})
     assert available.status_code == 200
