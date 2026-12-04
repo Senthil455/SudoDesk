@@ -8,7 +8,6 @@ downloaded or executed, and no module is ever loaded.
 from __future__ import annotations
 
 import csv
-import io
 import json
 import re
 import time

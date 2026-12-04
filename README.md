@@ -206,7 +206,7 @@ port scans) and for the first advisory-index download.
 ## Testing
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest      # 133 passed (Windows)
+cd backend && .venv/bin/python -m pytest          # 124 passed
 cd frontend && npm test                           # 4 passed
 cd frontend && npm run build                      # typecheck + production build
 ```

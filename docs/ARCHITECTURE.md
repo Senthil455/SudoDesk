@@ -96,8 +96,9 @@ queues/cache primitives and an optional isolated terminal gateway.
 - `celery` — jobs are dispatched to the separate worker container (production
   Compose profile).
 
-Tool binaries are installed only in the worker image. The API image cannot execute
-nmap, nikto or forensics binaries.
+Every tool executor is built into the application code (standard library, `httpx`
+and `cryptography`), so the API process and the worker run identical engines and no
+image needs an nmap, nikto or forensics binary.
 
 ## Frontend architecture
 

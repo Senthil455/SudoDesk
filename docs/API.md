@@ -65,7 +65,7 @@ Create body:
 ```
 
 Jobs are owner-scoped. Invalid parameters return 422 with the validation message;
-blocked targets return 422 citing the lab policy; unavailable tools return 422.
+blocked targets return 422 citing the lab policy; disabled tools return 422.
 
 ### Reports
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import shutil
 from typing import Any
 
 from sqlalchemy import select
@@ -197,11 +196,6 @@ async def validate_tool_for_job(
 
         raise ValidationAppError("This tool uses a dedicated interface and does not accept job submissions")
     return row, definition.executor, capabilities
-
-
-def local_binary_available(tool: Tool) -> bool:
-    definition = get_tool(tool.id)
-    return bool(definition and definition.binary and shutil.which(definition.binary))
 
 
 def clamp_finding(item: dict[str, Any]) -> dict[str, Any]:
